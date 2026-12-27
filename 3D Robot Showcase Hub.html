@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D Robot Showcase Hub</title>
+<meta name="claude:search" content="An interactive 3D showcase of three compact competition robot concepts: Hibrit Kartal, Çift Kanat and Kule Vinci, for Codeavour 8.0 Track 2. Rotate, explode and compare the models, play a narrated tour and ask the built-in assistant, in Turkish or English."><link rel="icon" href="data:,">
+<style>
+:root{--ink:#17232e;--mute:#5d6b78;--acc:#1EA8A8;--glass:rgba(255,255,255,.78);--line:rgba(23,35,46,.13)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#eef1f4;color:var(--ink);font:13px/1.45 "Barlow","Segoe UI",system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+#pins,#labels{position:fixed;inset:0;pointer-events:none}
+.lb{position:absolute;pointer-events:auto;white-space:nowrap;background:#fff;border:1px solid var(--line);border-left:3px solid var(--acc);padding:2px 7px;font-size:12px;cursor:pointer;transform:translateY(-50%)}
+.g{position:fixed;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #fff;box-shadow:0 6px 24px rgba(23,35,46,.1);border-radius:10px;z-index:3}
+button,input{font:inherit;color:inherit}
+button{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+button.on{background:var(--ink);color:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;align-items:center;padding:7px 10px;overflow-x:auto}
+h1{font-size:20px;margin-right:auto;white-space:nowrap;border-bottom:3px solid var(--acc);line-height:1.1}
+#list{left:8px;top:70px;bottom:150px;width:210px;overflow:auto;padding:6px}
+#list button{display:block;width:100%;text-align:left;margin-bottom:4px;white-space:normal}
+#info{right:8px;top:70px;width:260px;padding:12px;max-height:calc(100% - 220px);overflow:auto}
+#info dt{color:var(--mute);margin-top:8px}
+#info h2{font-size:16px;padding-right:30px}
+#info .x{position:absolute;right:6px;top:6px}
+footer{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));padding:7px}
+.row{display:flex;gap:5px;overflow-x:auto;align-items:center;padding:2px}
+.row input{accent-color:var(--acc);min-width:140px}
+#spec{display:flex;flex-wrap:wrap;gap:2px 16px;padding:4px 4px 0;font-weight:600;font-size:12px}
+#video{right:8px;bottom:150px;width:min(440px,calc(100% - 16px));padding:10px;z-index:5}
+#screen{aspect-ratio:16/9;background:#dde3e9;border-radius:6px;display:grid;place-items:center;text-align:center;overflow:hidden;margin:8px 0}
+#screen iframe,#screen video{width:100%;height:100%;border:0;background:#000}
+#url{flex:1;min-width:0;padding:6px;border:1px solid var(--line);border-radius:6px}
+[hidden]{display:none!important}
+canvas{object-fit:contain}
+#bar{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));padding:8px}
+#bar .row{flex-wrap:wrap;justify-content:center}
+#seek{width:100%;accent-color:var(--acc)}
+#cap{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;width:min(640px,92%);text-align:center;background:#17232ee6;color:#fff;padding:9px 14px;border-radius:8px;font-size:16px;z-index:4;pointer-events:none}
+.file{border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:#fff;cursor:pointer}
+body.demo :is(#list,#info,#video,footer,#pins,#labels,header button:not(#lang)){display:none!important}
+@media(max-width:760px){#cap{bottom:160px;font-size:13px}}
+#listBtn{display:none}
+@media(max-width:760px){#listBtn{display:block}#list{display:none;bottom:170px}#list.open{display:block}
+#info{left:8px;width:auto;top:auto;bottom:170px;max-height:34%}h1{font-size:16px}.lb{font-size:10px;padding:1px 4px}#spec{font-size:10.5px}}
+
+header{flex-wrap:wrap;overflow:visible}h1{margin-right:0;font-size:17px}
+#tabs{display:flex;gap:4px;margin:0 auto;overflow-x:auto;max-width:100%}#tabs button{font-weight:600}
+#list,#info{left:auto;right:8px;top:var(--top,70px);width:220px;bottom:auto;max-height:calc(100% - var(--top,70px) - var(--fb,150px) - 52px)}
+#vidBtn{position:fixed;left:10px;bottom:var(--fb,160px);z-index:6;background:var(--ink);color:#fff;border-radius:24px;padding:11px 16px;font-weight:600}
+#video{left:8px;right:auto;bottom:calc(var(--fb,150px) + 50px);max-height:calc(100% - var(--fb,150px) - 130px);overflow:auto}
+#cmp{left:8px;right:8px;bottom:calc(var(--fb,120px) + 50px);max-width:820px;margin:auto;max-height:36%;overflow:auto;padding:6px}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid var(--line);padding:3px 7px;text-align:left;vertical-align:top}
+.tag{position:fixed;transform:translate(-50%,-100%);background:#fff;border:1px solid var(--line);font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap;font-size:12px}
+body.demo :is(#vidBtn,#cmp,#tags){display:none!important}
+@media(max-width:760px){#list{display:none}#list.open{display:block}#info{left:8px;width:auto;top:auto;bottom:var(--fb,170px);max-height:32%}h1{width:100%;font-size:15px}.tag{font-size:10px;padding:1px 4px}}
+</style></head><body>
+<svg id="pins" width="100%" height="100%"></svg><div id="labels"></div>
+<header class="g"><h1>Robot Showcase Hub</h1><div id="tabs" role="tablist"></div>
+<button id="listBtn" data-t="parts"></button><button id="boxBtn" data-t="box"></button><button id="lblBtn" class="on" data-t="labels"></button><button id="lang">EN</button></header>
+<nav id="list" class="g"></nav><button id="vidBtn" data-t="video"></button><div id="cmp" class="g" hidden></div><div id="tags"></div>
+<aside id="info" class="g" hidden></aside>
+<section id="video" class="g" hidden><div class="row"><b data-t="video" style="margin-right:auto"></b><button id="vclose" data-t="close"></button></div>
+<div class="row"><button id="tabD" class="on" data-t="tabDemo"></button><button id="tabM" data-t="tabMine"></button></div>
+<div id="paneD"><p data-t="about" style="margin:8px 0"></p><div class="row"><button id="demoBtn" data-t="demo"></button><button id="saveBtn" data-t="save"></button></div></div>
+<div id="paneM" hidden>
+<div id="screen"></div>
+<div class="row"><input id="url" type="url" placeholder="https://youtu.be/…" aria-label="YouTube URL"><button id="yt" data-t="play"></button></div>
+<div class="row"><label data-t="file"></label><label class="file" for="mp4" data-t="choose"></label><input id="mp4" type="file" accept="video/mp4" hidden></div><p id="vmsg"></p></div></section>
+<div id="cap" hidden></div>
+<div id="bar" class="g" hidden><input id="seek" type="range" min="0" max="15" step="0.01" value="0" aria-label="Progress">
+<div class="row"><button id="pp"></button><button id="rp" data-t="replay"></button><button id="cc"></button><button id="fs" data-t="full"></button><button id="sv" data-t="save"></button><button id="dx" data-t="exit"></button><span id="tm"></span></div><div class="row" id="dmsg" role="status"></div></div>
+<footer class="g">
+<div class="row"><span data-t="explode"></span><input id="ex" type="range" min="0" max="1" step="0.01" value="0" aria-label="Exploded view"></div>
+<div class="row" id="anims"></div><div class="row" id="cams"></div><div id="spec"></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+'use strict';
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),$=s=>document.querySelector(s);
+let lang='tr';
+const UI={tr:{parts:'Parçalar',box:'Sınır kutusu',labels:'Etiketler',video:'▶ Demo Video',close:'Kapat',play:'YouTube oynat',file:'veya MP4 yükle:',explode:'Patlat',mat:'Malzeme',size:'Ölçü (mm)',wt:'Tahmini ağırlık',task:'Codeavour 8.0 görevi',empty:'Demo videosu ekle: YouTube linki yapıştır veya MP4 seç.',bad:'Geçerli bir YouTube linki değil.',err:'Video açılamadı. H.264 kodlu bir MP4 dene.',open:'Oynatıcı boş kalırsa YouTube’da aç',total:'Tahmini toplam',meas:'Ölçülen (G×D×Y)'},
+en:{parts:'Parts',box:'Boundary box',labels:'Labels',video:'▶ Demo Video',close:'Close',play:'Play YouTube',file:'or upload MP4:',explode:'Explode',mat:'Material',size:'Size (mm)',wt:'Estimated weight',task:'Codeavour 8.0 mission',empty:'Add a demo video: paste a YouTube link or choose an MP4.',bad:'Not a valid YouTube link.',err:'Could not play the video. Try an H.264 MP4.',open:'If the player stays blank, open on YouTube',total:'Estimated total',meas:'Measured (W×D×H)'}};
+
+Object.assign(UI.tr,{nodl:'Bu görünümde video kaydedilemedi.',tabDemo:'Tanıtım turu',tabMine:'YouTube / MP4',about:'Robotun 15 saniyelik otomatik tanıtım turu, doğrudan 3D sahnede.',demo:'Demo Video Oynat',save:'Videoyu Kaydet (WebM)',choose:'MP4 dosyası seç',play1:'Oynat',pause:'Duraklat',replay:'Tekrar Oynat',full:'Tam Ekran',exit:'Turdan çık',on:'CC: altyazı açık',off:'CC: altyazı kapalı',rec:'Kaydediliyor. Bu sekmeyi açık tutun.',saved:'Video hazır: ',nofs:'Bu tarayıcı tam ekranı desteklemiyor.',norec:'Bu tarayıcı video kaydını desteklemiyor. Chrome, Edge veya Firefox deneyin.',mp4:'Tarayıcı WebM desteklemiyor; video MP4 olarak kaydedilecek.',empty:'Kendi videonu ekle: YouTube linki yapıştır veya MP4 seç.'});
+Object.assign(UI.en,{nodl:'The video could not be saved in this view.',tabDemo:'Demo tour',tabMine:'YouTube / MP4',about:'A 15-second automatic tour of the robot, played in the 3D scene.',demo:'Play Demo Video',save:'Save Video (WebM)',choose:'Choose MP4 file',play1:'Play',pause:'Pause',replay:'Replay',full:'Fullscreen',exit:'Exit tour',on:'CC: subtitles on',off:'CC: subtitles off',rec:'Recording. Keep this tab open.',saved:'Video ready: ',nofs:'This browser does not support fullscreen.',norec:'This browser cannot record video. Try Chrome, Edge or Firefox.',mp4:'WebM is not supported here; the video will be saved as MP4.',empty:'Add your own video: paste a YouTube link or choose an MP4.'});
+
+/* sahne */
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;
+document.body.prepend(R.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#eef1f4');
+const cam=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.5,600);
+const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.autoRotateSpeed=1.6;
+scene.add(new THREE.HemisphereLight(0xffffff,0x9aa6b2,.65));
+[[18,34,22,.75],[-28,18,8,.3],[4,22,-30,.35]].forEach((l,i)=>{const d=new THREE.DirectionalLight(0xffffff,l[3]);d.position.set(l[0],l[1],l[2]);
+if(!i){d.castShadow=true;d.shadow.mapSize.set(2048,2048);d.shadow.radius=3;d.shadow.bias=-.0005;const c=d.shadow.camera;c.left=c.bottom=-48;c.right=c.top=48}scene.add(d)});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.ShadowMaterial({opacity:.18}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(120,60,'#4a90d9','#4a90d9');grid.material.transparent=true;grid.material.opacity=.28;grid.position.y=-.02;scene.add(grid);
+const bbox=new THREE.Group(),bg=new THREE.BoxGeometry(20,20,20),boxMats=[new THREE.MeshBasicMaterial({color:'#1EA8A8',transparent:true,opacity:.07,depthWrite:false}),new THREE.LineBasicMaterial({color:'#1EA8A8'})];
+[0,-30,30].forEach(x=>{const g=new THREE.Group();g.position.set(x,10,0);g.add(new THREE.Mesh(bg,boxMats[0]),new THREE.LineSegments(new THREE.EdgesGeometry(bg),boxMats[1]));g.visible=!x;bbox.add(g)});bbox.visible=false;scene.add(bbox);
+
+/* malzeme ve geometri */
+const std=(c,r=.55,m=.05,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},o));
+const M={black:std('#1E242B',.7),rubber:std('#121416',.95,0),pcb:std('#1565C0',.4,.2),alu:std('#c3cad1',.28,.9),gold:std('#d8b25a',.3,.8),red:std('#c0392b'),terra:std('#b5603c',.9),
+glass:std('#10253d',.05,.6,{transparent:true,opacity:.85})};
+function add(g,geo,m,x=0,y=0,z=0){const o=new THREE.Mesh(geo,m.clone());o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o}
+const box=(g,w,h,d,m,x,y,z)=>add(g,new THREE.BoxGeometry(w,h,d),m,x,y,z);
+function cyl(g,r,h,m,x,y,z,a='y',n=24){const o=add(g,new THREE.CylinderGeometry(r,r,h,n),m,x,y,z);if(a==='x')o.rotation.z=Math.PI/2;if(a==='z')o.rotation.x=Math.PI/2;return o}
+const grp=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
+/* yan profil [z,y] listesini x boyunca uzatır */
+function prism(g,pts,w,m,x=0){const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(-p[0],p[1])));const geo=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false});geo.rotateY(Math.PI/2);geo.translate(-w/2,0,0);return add(g,geo,m,x)}
+const screw=(g,x,y,z,a='y')=>{cyl(g,.38,.25,M.alu,x,y,z,a,12);cyl(g,.16,.3,M.black,x,y,z,a,6)};
+const wire=(g,p,m)=>add(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(a=>V(...a))),24,.16,8),m);
+
+/* parçalar */
+let robot,env,parts,leds,wheels,subs;
+/* id, [tr,en], [malzeme tr,en], ölçü, gram, [görev tr,en], patlatma */
+function part(id,n,mat,size,w,task,ex){const g=grp(robot);g.userData.ex=V(...ex);subs.push(g);const p={id,n,mat,size,w,task,g};g.userData.part=p;parts.push(p);return g}
+function sub(g,x,y,z,ex){const s=grp(g,x,y,z);s.userData.base=V(x,y,z);s.userData.ex=V(...ex);subs.push(s);return s}
+function quarky(g,y,z){box(g,7,.4,6,M.pcb,0,y,z);box(g,1.4,.6,1,M.alu,0,y+.5,z-2.7);
+[-3,3].forEach(x=>box(g,.5,.8,4.4,M.black,x,y+.6,z));
+for(let i=0;i<7;i++)for(let j=0;j<5;j++)leds.push(box(g,.38,.18,.38,std('#dfe8ee',.3,0),-1.8+i*.6,y+.3,z-1.1+j*.6));
+[-3,3].forEach(x=>[-2.6,2.6].forEach(d=>screw(g,x,y+.25,z+d)))}
+function wheel(g,x,y,z,r,omni,rim){const s=sub(g,x,y,z,[Math.sign(x)*4,0,0]),spin=grp(s);wheels.push({spin,r});
+cyl(spin,omni?r-.55:r,omni?1.2:2,omni?M.black:M.rubber,0,0,0,'x',32);cyl(spin,r*.55,2.1,M.alu,0,0,0,'x');cyl(spin,r*.18,2.25,rim,0,0,0,'x',8);
+for(let i=0;i<5;i++){const a=i*Math.PI*.4;box(spin,2.2,.3,.3,M.black,0,Math.sin(a)*r*.36,Math.cos(a)*r*.36)}
+if(omni)for(let i=0;i<10;i++){const a=i*Math.PI/5,o=cyl(spin,.45,1.25,M.rubber,0,Math.cos(a)*(r-.45),Math.sin(a)*(r-.45),'y',10);o.rotation.x=a+Math.PI/2}
+else for(let i=0;i<20;i++){const a=i*Math.PI/10,o=box(spin,2,.18,.35,M.black,0,Math.cos(a)*(r-.06),Math.sin(a)*(r-.06));o.rotation.x=a}}
+function motor(g,x,y,z){const s=sub(g,x,y,z,[Math.sign(x)*2,0,0]);box(s,3.6,2.2,2.6,std('#e5b22a'),0,0,0);cyl(s,1,1.6,M.alu,-Math.sign(x)*2.4,0,0,'x');cyl(s,.3,1.4,M.alu,Math.sign(x)*2.2,0,0,'x',8)}
+function sensor(g,y,z,w,body){box(g,w,.5,1.6,M.pcb,0,y+.4,z);box(g,w+.4,1.2,.3,M.black,0,y,z+.9);box(g,w+.4,1.2,.3,M.black,0,y,z-.9);
+for(let i=0;i<5;i++){const x=(i-2)*w/5.5;cyl(g,.35,.5,M.black,x,y,z);cyl(g,.18,.55,std('#e8eef5',.2),x-.0,y-.03,z+.25);cyl(g,.18,.55,std('#4a1020',.2),x,y-.03,z-.25)}
+[-w/2,w/2].forEach(x=>box(g,.4,1.6,.6,body,x,y+1.2,z))}
+function camera(g,y,z,body){const h=grp(g,0,y,z);h.rotation.x=.3;box(h,3.6,3,1.4,body,0,0,0);box(h,3,2.4,.3,std('#2e7d4f'),0,0,-.8);
+cyl(h,1.15,1,M.black,0,0,1,'z');add(h,new THREE.SphereGeometry(.75,24,16),M.glass,0,0,1.35).scale.z=.55;add(h,new THREE.TorusGeometry(.85,.1,8,32),M.alu,0,0,1.52)}
+</script>
+<script>
+'use strict';
+function build_hibrit(){
+const white=std('#F0F2F5'),teal=std('#1EA8A8',.5);let g,h;
+g=part('ch',['Ana şasi gövdesi','Main chassis body'],['3D baskı PLA, alt pil yuvalı','3D-printed PLA with battery bay'],'136×125×83',185,['Tüm görevlerin taşıyıcısı','Carries every mission module'],[0,0,0]);
+box(g,13,.8,12.5,white,0,1.9,-.75);[-1,1].forEach(s=>{box(g,.6,2,12.5,white,s*6.2,3.3,-.75);box(g,.6,1.6,12.5,teal,s*6.2,8.2,-.75);[-6.4,-1.2,4.8].forEach(z=>box(g,.8,6,1,white,s*6.2,5.8,z));box(g,1,.2,7,M.black,s*5,9.82,-1)});
+box(g,13.6,.8,12.5,white,0,9.4,-.75);box(g,12,3,.5,white,0,7.5,5.2);
+g=part('qk',['Quarky ana kontrol kartı','Quarky main board'],['Mavi PCB, RGB LED matris','Blue PCB, RGB LED matrix'],'70×60×12',35,['G1: organik/inorganik renk bildirimi','M1: organic/inorganic colour signal'],[0,11,0]);quarky(g,10.5,-1);
+g=part('xp',['Quarky genişletme kartı','Quarky expansion board'],['PCB, şasi içi','PCB inside chassis'],'65×55×10',30,['Motor ve servo sürme','Drives motors and servos'],[0,6,-9]);box(g,6.5,.4,5.5,M.pcb,0,6.5,-1);for(let i=-2;i<=2;i++)box(g,.6,.7,3,M.black,i,7,-1);
+g=part('bt',['5V pil paketi','5V battery pack'],['Li-Ion, alt-orta yerleşim','Li-ion, low and central'],'50×70×26',150,['Düşük ağırlık merkezi','Low centre of gravity'],[0,-.2,-13]);box(g,5,2.6,7,std('#2b7a4b'),0,3.7,-1);box(g,5.1,.6,2,M.gold,0,3.7,-1);
+g=part('mt',['DC motorlar ×4','DC motors ×4'],['Redüktörlü yüksek hızlı DC','Geared high-speed DC'],'36×22×26',140,['4 tekerden çekiş','Four-wheel drive'],[0,0,0]);
+h=part('wl',['Yüksek tutuşlu tekerlekler ×4','High-grip wheels ×4'],['Kauçuk lastik, alüminyum göbek','Rubber tyre, aluminium hub'],'Ø60×22',100,['Sürüş ve hassas yanaşma','Driving and precise docking'],[0,0,0]);
+[-1,1].forEach(s=>[-5,2.5].forEach(z=>{motor(g,s*4.5,3,z);wheel(h,s*8.7,3,z,3,false,teal)}));
+g=part('ir',['Korumalı 5CH IR çizgi sensörü','Shielded 5CH IR line sensor'],['PCB ve siyah ışık siperliği','PCB with black light shield'],'114×21×12',25,['Parkur çizgisi takibi','Line following'],[0,-.2,8]);sensor(g,1,8,11,white);
+g=part('cm',['Quarky Intellio AI kamera','Quarky Intellio AI camera'],['PLA gövde, cam lens','PLA body, glass lens'],'36×30×28',40,['AprilTag ve nesne tanıma','AprilTag and object recognition'],[0,9,8]);camera(g,12.2,4,teal);box(g,1,1.6,1,white,0,10.4,3.7);
+g=part('gr',['Çift çeneli kıskaç ve 180° servo','Dual-jaw gripper and 180° servo'],['Mat siyah ve turkuaz PLA','Matte black and teal PLA'],'70×43×25',90,['G1, G3, G4: küp tutma; G6: kapalıyken şalter itme','M1, M3, M4: grab cubes; M6: push switch when closed'],[0,3,13]);
+box(g,6,2.6,1.6,M.black,0,4.8,6);const jaws=[-1,1].map(s=>{const j=grp(g,s*2.2,4,6.6);box(j,.8,.9,3,M.black,0,0,1.4);box(j,.9,1.4,1.4,teal,-s*.2,0,2.4);screw(j,0,.55,.2);return j});
+g=part('wg',['Katlanabilir yan kanatlar ×2','Foldable side wings ×2'],['Turkuaz PLA, menteşeli','Teal PLA, hinged'],'6×8×90',70,['G2: teleskopik güneş panellerini açma','M2: open telescopic solar panels'],[0,0,0]);
+const wings=[-1,1].map(s=>{const o=sub(g,0,0,0,[s*7,2,0]),p=grp(o,s*7.3,7.4,4.5);box(p,.6,.8,9,teal,0,0,-4.5);box(p,.7,1.6,1.2,M.black,0,0,-8.6);cyl(p,.6,1.6,M.alu,0,0,0);return p});
+g=part('rp',['Arka kaldırma rampası ve servo','Rear lift ramp and servo'],['PLA rampa, mikro servo','PLA ramp, micro servo'],'120×28×85',80,['G5: terakota duvarlarını kaldırma','M5: lift terracotta walls'],[0,5,-11]);
+const ramp=grp(g,0,9,-7);[-5.5,5.5].forEach(x=>prism(ramp,[[0,.4],[-2.7,-7.7],[-2.7,-8.4],[0,-.6]],.8,teal,x));box(ramp,12,.4,1.8,white,0,-8.3,-1.9);cyl(ramp,.4,12,M.alu,0,0,0,'x');box(g,2.3,1.2,2,M.black,4,8.3,-5.8);
+g=part('fs',['Vidalar, standofflar ve kablolar','Fasteners and wiring harness'],['M3 çelik, pirinç, silikon kablo','M3 steel, brass, silicone wire'],'M3',30,['Mekanik ve elektrik bağlantı','Mechanical and electrical joints'],[0,15,0]);
+[-6,6].forEach(x=>[-6.3,4.7].forEach(z=>screw(g,x,9.95,z)));[-3,3].forEach(x=>[-3.6,1.6].forEach(z=>cyl(g,.25,.5,M.gold,x,10.05,z)));
+wire(g,[[2,6.8,-2],[3.5,8,-3],[3,10,-4.5],[2,10.8,-3.5]],M.red);wire(g,[[-2,5,-1],[-4,6,0],[-3,6.8,-1]],M.black);
+const CFG={extra:['3 dk (Jr/Sr) / 4 dk (Elem)','3 min (Jr/Sr) / 4 min (Elem)'],
+anims:[{id:'grip',n:['Kıskacı kapat (G1,3,4)','Close gripper (M1,3,4)']},{id:'wing',n:['Kanatları aç (G2)','Open wings (M2)']},{id:'ramp',n:['Rampayı kaldır (G5)','Lift ramp (M5)']},{id:'push',n:['Şalter it (G6)','Push switch (M6)']}],
+cams:[[['İzometrik','Isometric'],[30,27,36],[0,7,0]],[['Ön','Front'],[0,11,48],[0,7,0]],[['Üst','Top'],[0,55,.1],[0,5,0]],[['Arka','Rear'],[0,18,-46],[0,7,0]],[['Sensör / kamera','Sensor / camera'],[13,9,26],[0,6,6]]],
+update(s,t){const k=Math.max(s.grip,s.push);jaws.forEach((j,i)=>j.rotation.y=(i?1:-1)*(.2-.45*k));wings.forEach((w,i)=>w.rotation.y=-(i?1:-1)*1.5*s.wing);ramp.rotation.x=1.1*s.ramp;robot.position.z=s.push*3*Math.max(0,Math.sin(t*5))}};
+Object.assign(CFG,{name:'Hibrit Kartal',acc:'#1EA8A8',file:'hibrit-kartal',tour:[{a:'explode',tr:'Patlatılmış görünüm: robotun modülleri',en:'Exploded view: the robot modules'},{a:'drive',tr:'Dört tekerden çekiş: sürüş',en:'Four-wheel drive'},{a:'led',tr:'Görev 1: LED matris ile organik / inorganik bildirimi',en:'Mission 1: LED matrix signals organic / inorganic'},{a:'grip',tr:'Görev 1, 3, 4: Küp Kavrama (çift çeneli kıskaç)',en:'Missions 1, 3, 4: Cube Grip (dual-jaw gripper)'},{a:'wing',tr:'Görev 2: Yan kanatlar güneş panellerini açar',en:'Mission 2: Side wings open the solar panels'},{a:'ramp',tr:'Görev 5: Arka rampa terakota duvarlarını kaldırır',en:'Mission 5: Rear ramp lifts the terracotta walls'},{a:'push',tr:'Görev 6: Şalter İtme',en:'Mission 6: Switch Push'}]});
+
+CFG.close=[[13,9,26],[0,6,6]];return CFG}
+function build_kanat(){
+const white=std('#F4F6F8'),org=std('#F06B24',.45),dark=std('#262B33',.6);let g,h;
+g=part('ch',['Alçak kama şasi','Low-profile wedge chassis'],['PLA, havalandırma kanallı','PLA with vent channels'],'148×135×57',210,['Alçak ağırlık merkezi, hızlı dönüş','Low centre of gravity, fast turns'],[0,4,0]);
+box(g,5.6,.8,13.5,dark,0,1.4,.25);[-5.1,5.1].forEach(x=>{prism(g,[[-6,1],[6.5,1],[6.5,2.6],[2,6.5],[-6,6.5]],4.6,white,x);box(g,2.6,.25,6,org,x,6.62,-2);
+[3,4.1,5.2].forEach(z=>{box(g,3,.2,.45,M.black,x,6.55-(z-2)*.867,z).rotation.x=.714})});box(g,5.6,.9,3.2,org,0,5.4,4.4).rotation.x=.4;
+g=part('qk',['Quarky ana kontrol kartı','Quarky main board'],['Mavi PCB, LED matris','Blue PCB, LED matrix'],'70×60×12',35,['Kontrol ve renk bildirimi','Control and colour signal'],[0,13,-3]);quarky(g,4,-1.8);
+g=part('bt',['5V pil ve genişletme kartı','5V battery and expansion board'],['Li-Ion hücre ve PCB','Li-ion cells and PCB'],'50×100×14',175,['Güç ve motor/servo sürme','Power and motor/servo drive'],[0,9,-12]);box(g,5,1.4,5,std('#2b7a4b'),0,2.6,-1);box(g,5,.4,3,M.pcb,0,2.2,-5);
+g=part('mt',['Tahrik motorları ×2','Drive motors ×2'],['Redüktörlü yüksek hızlı DC','Geared high-speed DC'],'36×22×26',80,['Diferansiyel sürüş','Differential drive'],[0,-.1,-9]);
+h=part('wl',['Tutuşlu tekerlekler ve destek bilyeleri','Grip wheels and caster balls'],['Kauçuk, alüminyum','Rubber, aluminium'],'Ø64×22',75,['Hız ve çekiş','Speed and traction'],[0,0,0]);
+[-1,1].forEach(s=>{motor(g,s*4.8,3.2,-3);wheel(h,s*8.6,3.2,-3,3.2,false,org);add(h,new THREE.SphereGeometry(.6,16,12),M.alu,s*5,.6,4)});
+g=part('ir',['Gizli 5CH IR çizgi sensörü','Recessed 5CH IR line sensor'],['PCB ve ışık siperliği','PCB with light shield'],'54×21×12',20,['Hızlı çizgi takibi','Fast line following'],[0,-.2,9]);sensor(g,1.1,6.8,5,dark);
+g=part('cm',['Kamera direği ve AI kamera','Camera mast and AI camera'],['Antrasit PLA, cam lens','Anthracite PLA, glass lens'],'36×45×140',70,['Uzaktan AprilTag (16h5) okuma','Long-range AprilTag (16h5) reading'],[0,11,4]);
+[-1,1].forEach(x=>prism(g,[[1,2],[2,13],[3,13],[4,2],[3,2],[2.5,9],[2,2]],.6,dark,x));box(g,2.6,.6,2,dark,0,12.6,2.6);camera(g,14.2,2.6,dark);
+g=part('vw',['Genişleyen V-kanat itici','Expanding V-wing spreader'],['Turuncu/beyaz PLA','Orange/white PLA'],'195×16×28',80,['G2: iki güneş panelini tek geçişte itme','M2: push both solar panels in one pass'],[0,0,13]);
+const wings=[-1,1].map(s=>{const p=grp(g,s*1.5,0,8.9);box(p,8,2.2,.6,white,s*4.25,1.9,0);box(p,8,.6,.65,org,s*4.25,2.9,0);box(p,.4,2.8,1.6,org,s*8.05,1.8,0);return p});
+g=part('fk',['Merkez kompakt çatal','Central front fork'],['Antrasit PLA','Anthracite PLA'],'34×23×30',40,['G1, G3, G4: küp taşıma; G6: şalter itme','M1, M3, M4: carry cubes; M6: push switch'],[0,7,11]);
+const fork=grp(g);box(fork,3.4,1.8,.5,org,0,1.6,8.1);[-1.3,1.3].forEach(x=>box(fork,.6,.5,1.8,dark,x,.55,9));
+g=part('rp',['Arka pasif eğimli rampa','Rear passive angled ramp'],['PLA, sabit kama','PLA, fixed wedge'],'140×39×47',90,['G5: geri yanaşıp terakota duvarını kaldırma','M5: reverse in and lift terracotta wall'],[0,0,-10]);
+prism(g,[[-9.9,.3],[-6,.3],[-6,5]],14,white);box(g,14,.25,1,org,0,.55,-9.4);
+g=part('ln',['Servo, bağlantı çubukları ve M3 vidalar','Servo, linkage and M3 fasteners'],['Mikro servo, alüminyum çubuk','Micro servo, aluminium rods'],'M3',45,['Kanat ve çatal hareketi','Moves wings and fork'],[0,17,6]);
+box(g,2.6,1.6,1.6,M.black,0,2.6,5);[-1,1].forEach(s=>{wire(g,[[s,3.4,5],[s*2,3,7],[s*3,2,8.5]],M.alu);[-5,0].forEach(z=>screw(g,s*6.6,6.65,z))});wire(g,[[2,2.6,-4],[3,4.5,-3],[2.5,5,-1]],M.red);
+const wall=box(env,13,4,1.2,M.terra,0,2,-15.6);
+const dashes=[];for(let i=0;i<24;i++)dashes.push(box(env,.9,.05,1.5,M.black,0,.03,0));
+const lineX=(z,t)=>1.6*Math.sin((z+t*14)*.18);
+const CFG={extra:['Hız odaklı tasarım','Built for speed'],
+anims:[{id:'wing',n:['V-kanatları genişlet (G2)','Expand V-wings (M2)']},{id:'fork',n:['Küp kavra / kaldır (G1,3,4)','Lift cube (M1,3,4)']},{id:'push',n:['Şalter it (G6)','Push switch (M6)']},{id:'back',n:['Geri manevra ve rampa (G5)','Reverse and ramp (M5)']}],
+cams:[[['İzometrik','Isometric'],[30,25,36],[0,5,0]],[['Ön V-kanat','Front V-wing'],[0,14,44],[0,4,5]],[['Üst plan','Top plan'],[0,55,.1],[0,4,0]],[['Arka rampa','Rear ramp'],[-20,15,-38],[0,4,-4]],[['Kamera direği','Camera mast'],[13,19,22],[0,13,2]]],
+update(s,t){wings.forEach((w,i)=>{const d=i?1:-1;w.position.x=d*(1.5+3*s.wing);w.rotation.y=-d*.35*s.wing});fork.position.y=2.5*s.fork;
+robot.position.z=-5*s.back+s.push*3*Math.max(0,Math.sin(t*5));wall.visible=s.back>.02;const up=Math.max(0,s.back-.6)*2.5;wall.position.y=2+up*4;wall.rotation.x=up*.5;
+dashes.forEach((d,i)=>{const z=((i*2.5-t*14)%60+60)%60-30;d.visible=drive;d.position.set(lineX(z,t),.03,z)});robot.position.x=drive?lineX(6.8,t):0;robot.rotation.y=drive?(lineX(8,t)-lineX(5.6,t))/3:0}};
+Object.assign(CFG,{name:'Çift Kanat',acc:'#F06B24',file:'cift-kanat',tour:[{a:'explode',tr:'Patlatılmış görünüm: robotun modülleri',en:'Exploded view: the robot modules'},{a:'drive',tr:'Hız testi: 5CH IR ile çizgi takibi',en:'Speed test: line following with 5CH IR'},{a:'led',tr:'Görev 1: LED matris ile organik / inorganik bildirimi',en:'Mission 1: LED matrix signals organic / inorganic'},{a:'wing',tr:'Görev 2: V-kanatlar iki güneş panelini tek geçişte iter',en:'Mission 2: V-wings push both solar panels in one pass'},{a:'fork',tr:'Görev 1, 3, 4: Küp Taşıma (merkez çatal)',en:'Missions 1, 3, 4: Cube Carry (front fork)'},{a:'push',tr:'Görev 6: Şalter İtme',en:'Mission 6: Switch Push'},{a:'back',tr:'Görev 5: Geri manevra, rampa terakota duvarını kaldırır',en:'Mission 5: Reverse, ramp lifts the terracotta wall'}]});
+
+CFG.close=[[13,19,22],[0,13,2]];return CFG}
+function build_kule(){
+const blk=std('#1B1F24',.45,.5),yel=std('#E5B22A',.5),sil=std('#CFD6DE',.3,.8);let g,h;
+g=part('fr',['Modüler alüminyum küp kafes','Modular aluminium cube frame'],['Anodize siyah alüminyum profil','Black anodised aluminium extrusion'],'176×176×148 (12 mm)',260,['Tüm modüllerin montaj iskeleti','Mounting skeleton for all modules'],[0,0,0]);
+[-8.2,8.2].forEach(x=>{[-9,4.6].forEach(z=>box(g,1.2,17.6,1.2,blk,x,11,z));[4,19.2].forEach(y=>box(g,1.2,1.2,12.4,blk,x,y,-2.2))});[-9,4.6].forEach(z=>[4,19.2].forEach(y=>box(g,15.2,1.2,1.2,blk,0,y,z)));
+g=part('dk',['Alt tabla ve motorlar ×4','Lower deck and motors ×4'],['Alüminyum ray, redüktörlü DC','Aluminium rails, geared DC'],'152×124×40',190,['Çok yönlü sürüş tabanı','Omnidirectional drive base'],[0,-.2,-13]);
+[-6.2,1.8].forEach(z=>box(g,15.2,.6,1.2,blk,0,4.4,z));
+h=part('wl',['Omni tekerlekler ×4','Omni wheels ×4'],['Makaralı omni, kauçuk','Rubber-roller omni'],'Ø52×21',100,['Yerinde dönüş ve hizalama','Turning and alignment'],[0,0,0]);
+[-1,1].forEach(s=>[-6.2,1.8].forEach(z=>{motor(g,s*3.6,2.8,z);wheel(h,s*6.6,2.6,z,2.6,true,yel)}));
+g=part('ir',['Ön alt 5CH IR çizgi sensörü','Front-bottom 5CH IR line sensor'],['PCB ve ışık siperliği','PCB with light shield'],'84×21×12',20,['Çizgi takibi','Line following'],[0,-.2,9]);sensor(g,1.2,4.6,8,yel);
+g=part('bt',['5V pil ve genişletme kartı','5V battery and expansion board'],['Li-Ion hücre ve PCB','Li-ion cells and PCB'],'70×100×26',170,['Güç; alt ağırlık merkezi','Power; low centre of gravity'],[-13,2,0]);box(g,8,.4,10,yel,0,4.9,-2);box(g,5,2.6,4.6,std('#2b7a4b'),0,6.4,-5);box(g,6,.4,4,M.pcb,0,5.4,0);
+g=part('qk',['Üst kat Quarky kartı','Upper-deck Quarky board'],['Mavi PCB, sarı taşıyıcı','Blue PCB on yellow plate'],'90×80×16',45,['LED ile renk bildirimi','LED colour signal'],[0,10,-3]);box(g,9,.4,8,yel,0,18,-3);box(g,15.6,.4,1,yel,0,18,-3);quarky(g,18.4,-3);
+g=part('cm',['Engelsiz üst AI kamera','Unobstructed top AI camera'],['PLA gövde, cam lens','PLA body, glass lens'],'36×30×28',40,['AprilTag okuma','AprilTag reading'],[-7,7,8]);const cs=sub(g,-5,0,0,[0,0,0]);camera(cs,16.6,6,blk);
+g=part('lf',['Kremayerli dikey asansör','Rack-and-pinion lift mast'],['Alüminyum ray, PLA kremayer','Aluminium rail, PLA rack'],'50×10×170',70,['Çatalı dikey taşır','Raises the forks'],[0,3,10]);
+[-2,2].forEach(x=>box(g,1,17,1,sil,x,9.5,6));box(g,5,.8,1.2,blk,0,18.2,6);box(g,.7,16,.5,blk,0,9.5,6);for(let i=0;i<30;i++)box(g,.7,.22,.35,blk,0,2+i*.53,6.4);
+g=part('tn',['Motorlu forklift çatalları','Motorised forklift tines'],['Siyah PLA, dişli motor','Black PLA, gear motor'],'50×30×35',65,['G1, G3, G4: küp kaldırma; G6: şalter itme','M1, M3, M4: lift cubes; M6: push switch'],[0,0,16]);
+const car=grp(g);box(car,5.4,2.4,.5,yel,0,2.6,6.9);const gear=grp(car,0,3.2,7.5);cyl(gear,.9,.5,sil,0,0,0,'x',10);box(gear,.55,2,.3,sil,0,0,0);[-1.8,1.8].forEach(x=>{box(car,.7,3.4,.4,M.black,x,2.1,7.3);box(car,.7,.35,2.8,M.black,x,.6,8.5)});
+g=part('ar',['Mafsallı yan servo kolları ×2','Articulated side servo arms ×2'],['Mikro servo, PLA kol','Micro servos, PLA arms'],'14×22×80',100,['G2: güneş panelleri; G5: terakota duvarları','M2: solar panels; M5: terracotta walls'],[0,0,0]);
+const arms=[-1,1].map(s=>{const o=sub(g,0,0,0,[s*9,0,0]);box(o,1.4,2.2,2.6,M.black,s*9.2,9.5,-5);const p=grp(o,s*9.5,9.5,-4);box(p,.6,1,7,yel,0,0,3.5);box(p,.6,2,.8,sil,0,-.6,6.8);cyl(p,.8,.8,sil,0,0,0,'x');return p});
+g=part('pl',['Köşe plakaları, braketler ve vidalar','Corner gussets and fasteners'],['Alüminyum plaka, M3 çelik','Aluminium plates, M3 steel'],'24×24×3.5',40,['Kafes rijitliği','Frame rigidity'],[0,13,0]);
+[-7.6,7.6].forEach(x=>[-8.4,4].forEach(z=>[[19.8,19.82],[3.3,3.15]].forEach(([y,v])=>{box(g,2.4,.35,2.4,sil,x,y,z);[-.6,.6].forEach(d=>screw(g,x+d,v,z-d))})));
+wire(g,[[2,5.8,0],[7,8,-7],[7,16,-8],[3,18.5,-6]],M.red);
+const CFG={extra:['Hafif malzeme önerilir','Use light materials'],
+anims:[{id:'elev',n:['Asansör yukarı (G1,3,4)','Lift up (M1,3,4)']},{id:'push',n:['Şalter it (G6)','Push switch (M6)']},{id:'open',n:['Yan kolları aç (G2)','Open side arms (M2)']},{id:'lift',n:['Yan kolları kaldır (G5)','Raise side arms (M5)']}],
+cams:[[['İzometrik','Isometric'],[33,30,40],[0,10,0]],[['Ön asansör','Front lift'],[0,13,52],[0,9,0]],[['Üst kat','Upper deck'],[9,44,20],[0,17,-2]],[['Alt sensör / tekerlek','Sensor / wheels'],[18,6,28],[0,3,0]],[['Yan servo','Side servo'],[46,16,4],[0,9,-1]]],
+update(s,t){car.position.y=11*s.elev;gear.rotation.x=s.elev*14;arms.forEach((p,i)=>p.rotation.set(-.9*s.lift,(i?1:-1)*1.1*s.open,0,'YXZ'));robot.position.z=s.push*3*Math.max(0,Math.sin(t*5))}};
+Object.assign(CFG,{name:'Kule Vinci',acc:'#B8860B',file:'kule-vinci',tour:[{a:'explode',tr:'Patlatılmış görünüm: robotun modülleri',en:'Exploded view: the robot modules'},{a:'drive',tr:'Omni tekerleklerle sürüş',en:'Driving on omni wheels'},{a:'led',tr:'Görev 1: LED matris ile organik / inorganik bildirimi',en:'Mission 1: LED matrix signals organic / inorganic'},{a:'elev',tr:'Görev 1, 3, 4: Küp Kaldırma (kremayerli asansör)',en:'Missions 1, 3, 4: Cube Lift (rack-and-pinion mast)'},{a:'push',tr:'Görev 6: Şalter İtme',en:'Mission 6: Switch Push'},{a:'open',tr:'Görev 2: Yan servo kolları güneş panellerini açar',en:'Mission 2: Side servo arms open the solar panels'},{a:'lift',tr:'Görev 5: Yan kollar terakota duvarlarını kaldırır',en:'Mission 5: Side arms lift the terracotta walls'}]});
+
+CFG.close=[[10,23,30],[-3,14,4]];return CFG}
+
+</script>
+<script>
+'use strict';
+let demo=null,recording=null,cc=true,capText="";
+let CFG,state={},target={},size,drive=false,ledMode=0,exv=0,sel=null,showLbl=true,tween=null,cur=0,compare=false,boxKeep=false;
+const bots=[];
+function apply(t){CFG.update(state,t);subs.forEach(s=>s.position.copy(s.userData.base||V(0,0,0)).addScaledVector(s.userData.ex,exv))}
+const tr=a=>a[lang==='tr'?0:1];
+function render(){
+ document.documentElement.lang=lang;$('#lang').textContent=lang==='tr'?'EN':'TR';
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=UI[lang][e.dataset.t]);
+ $('#list').innerHTML='';parts.forEach(p=>{const b=document.createElement('button');b.textContent=tr(p.n);b.className=p===sel?'on':'';b.onclick=()=>select(p);$('#list').append(b);p.label.textContent=tr(p.n)});
+ const A=$('#anims');A.innerHTML='';
+ if(!compare){CFG.anims.forEach(a=>btn(A,tr(a.n),target[a.id],()=>{target[a.id]=target[a.id]?0:1;render()}));
+ btn(A,lang==='tr'?'Sürüş':'Drive',drive,()=>{drive=!drive;render()});
+ btn(A,['LED: '+(lang==='tr'?'kapalı':'off'),lang==='tr'?'LED: organik':'LED: organic',lang==='tr'?'LED: inorganik':'LED: inorganic','LED: AI'][ledMode],ledMode,()=>{ledMode=(ledMode+1)%4;render()});}
+ const C=$('#cams');C.innerHTML='';if(compare)btn(C,lang==='tr'?'Üçünü göster':'Show all three',false,wide);else views().forEach(c=>btn(C,tr(c[0]),false,()=>fly(V(...c[1]),V(...c[2]))));
+ btn(C,'Auto-Orbit',ctl.autoRotate,()=>{ctl.autoRotate=!ctl.autoRotate;render()});
+ const total=parts.reduce((s,p)=>s+p.w,0),dim=[size.x,size.z,size.y];
+ $('#spec').innerHTML=['20×20×20 cm','≤1 kg','≤5V','Quarky + Intellio','PictoBlox',lang==='tr'?'3 dk Jr/Sr / 4 dk Elem':'3 min Jr/Sr / 4 min Elem'].concat(compare?[]:[UI[lang].total+': '+total+' g'+(total>1000?' ⚠ >1 kg':''),UI[lang].meas+': '+dim.map(v=>v.toFixed(1)).join('×')+' cm']).map(x=>'<span>'+x+'</span>').join('');
+ const T=$('#tabs');T.innerHTML='';bots.forEach((b,k)=>btn(T,b.CFG.name,!compare&&k===cur,()=>setBot(k)));btn(T,lang==='tr'?'Karşılaştır':'Compare',compare,setCompare);
+ $('#list').hidden=compare||!!sel;$('#cmp').hidden=!compare;$('#tags').hidden=!compare;if(compare){$('#cmp').innerHTML=table();bots.forEach(b=>b.tag.textContent=b.CFG.name)}
+ info();if(!media)empty();demoText();window.chatRender&&chatRender();place();
+}
+function place(){const d=document.documentElement.style;d.setProperty('--fb',(($('footer').offsetHeight||140)+16)+'px');d.setProperty('--top',(($('header').offsetHeight||56)+16)+'px')}
+function btn(p,t,on,f){const b=document.createElement('button');b.textContent=t;if(on)b.className='on';b.onclick=f;p.append(b)}
+function info(){const el=$('#info');el.hidden=!sel;if(!sel)return;const u=UI[lang];
+ el.innerHTML=`<button class="x" aria-label="${u.close}">✕</button><h2>${tr(sel.n)}</h2><dl><dt>${u.mat}</dt><dd>${tr(sel.mat)}</dd><dt>${u.size}</dt><dd>${sel.size}</dd><dt>${u.wt}</dt><dd>≈ ${sel.w} g</dd><dt>${u.task}</dt><dd>${tr(sel.task)}</dd></dl>`;
+ el.querySelector('.x').onclick=()=>select(null)}
+function glow(p,on){p&&p.g.traverse(o=>{if(o.isMesh&&!leds.includes(o)&&o.material.emissive)o.material.emissive.set(on?'#5a3a00':'#000')})}
+function select(p){glow(sel,false);sel=p;glow(p,true);$('#list').classList.remove('open');render();
+ if(p){const c=new THREE.Box3().setFromObject(p.g).getCenter(V(0,0,0)),d=cam.position.clone().sub(ctl.target).normalize();fly(c.clone().addScaledVector(d,34),c)}}
+function fly(pos,tg){ctl.autoRotate=false;const k=Math.max(1,.95/cam.aspect);tween={p0:cam.position.clone(),t0:ctl.target.clone(),p1:pos.clone().sub(tg).multiplyScalar(k).add(tg),t1:tg,s:performance.now()}}
+/* etiketler */
+const NS='http://www.w3.org/2000/svg';
+function load(i){const b=bots[i];({CFG,state,target,size,robot,env,parts,leds,wheels,subs}=b)}
+[build_hibrit,build_kanat,build_kule].forEach((build,i)=>{const holder=grp(scene);env=grp(holder);robot=grp(holder);parts=[];leds=[];wheels=[];subs=[];CFG=build();state={};target={};
+ CFG.anims.forEach(a=>{state[a.id]=target[a.id]=0});apply(0);holder.updateMatrixWorld(true);size=new THREE.Box3().setFromObject(robot).getSize(V(0,0,0));
+ parts.forEach(p=>{p.label=document.createElement('div');p.label.className='lb';p.label.onclick=()=>select(p);$('#labels').append(p.label);p.line=document.createElementNS(NS,'path');p.line.setAttribute('fill','none');p.line.setAttribute('stroke','#40515f');$('#pins').append(p.line)});
+ bots.push({CFG,state,target,size,robot,env,parts,leds,wheels,subs,holder,tag:document.createElement('div')});bots[i].tag.className='tag';$('#tags').append(bots[i].tag)});
+const hideLabels=()=>bots.forEach(b=>b.parts.forEach(p=>p.label.style.display=p.line.style.display='none'));
+function views(){return[[['İzometrik','Isometric'],[30,27,36],[0,7,0]],[['Ön','Front'],[0,11,48],[0,7,0]],[['Üst','Top'],[0,55,.1],[0,5,0]],[['Arka','Rear'],[0,18,-46],[0,7,0]],[['Kamera / sensör','Camera / sensor'],...CFG.close]]}
+function wide(){const k=Math.max(1,2/cam.aspect)/Math.max(1,.95/cam.aspect),t=V(0,-4,0);fly(V(0,40,88).sub(t).multiplyScalar(k).add(t),t)}
+function setBot(i){exitDemo();glow(sel,false);sel=null;hideLabels();if(compare){bbox.visible=boxKeep;compare=false}cur=i;load(i);
+ bots.forEach((b,k)=>{b.holder.visible=k===i;b.holder.position.x=0;b.env.visible=true});bbox.children.forEach((c,k)=>c.visible=!k);
+ document.documentElement.style.setProperty('--acc',CFG.acc);boxMats.forEach(m=>m.color.set(CFG.acc));$('#boxBtn').classList.toggle('on',bbox.visible);$('#list').classList.remove('open');
+ render();const v=views()[0];fly(V(...v[1]),V(...v[2]))}
+function setCompare(){if(compare)return;exitDemo();glow(sel,false);sel=null;hideLabels();compare=true;boxKeep=bbox.visible;drive=false;
+ bots.forEach((b,k)=>{b.holder.visible=true;b.holder.position.x=(k-1)*30;b.env.visible=false;for(const id in b.target)b.target[id]=0});
+ bbox.visible=true;bbox.children.forEach(c=>c.visible=true);$('#boxBtn').classList.add('on');$('#video').hidden=true;const v=$('#screen video');if(v)v.pause();render();wide()}
+const CMP=[[['Sürüş','Drive'],['4 motor, 4 tekerlek','4 motors, 4 wheels'],['2 motor + 2 bilye','2 motors + 2 casters'],['4 motor, omni','4 motors, omni']],
+[['Güçlü yanı','Strength'],['Dengeli, çok yönlü','Balanced all-rounder'],['Hız, tek geçiş','Speed, single pass'],['Dikey kaldırma','Vertical lifting']],
+[['G1,3,4,6','M1,3,4,6'],['Çift çene kıskaç','Dual-jaw gripper'],['Merkez çatal','Central fork'],['Asansör çatalı','Lift forks']],
+[['G2 / G5','M2 / M5'],['Yan kanat / arka rampa','Side wings / rear ramp'],['V-kanat / pasif rampa','V-wings / passive ramp'],['Yan servo kolları','Side servo arms']],
+[['Yapım zorluğu*','Build difficulty*'],['Orta','Medium'],['En kolay','Easiest'],['En zor','Hardest']]];
+function table(){const i=lang==='tr'?0:1,w=bots.map(b=>b.parts.reduce((a,p)=>a+p.w,0));
+ const rows=[[i?'Feature':'Özellik',...bots.map(b=>b.CFG.name)],...CMP.map(r=>r.map(c=>c[i])),[i?'Est. weight':'Tahmini ağırlık',...w.map(x=>x+' g'+(x>1000?' ⚠':''))],[i?'W×D×H cm':'G×D×Y cm',...bots.map(b=>[b.size.x,b.size.z,b.size.y].map(v=>v.toFixed(1)).join('×'))]];
+ return '<table>'+rows.map((r,k)=>'<tr>'+r.map(c=>k?'<td>'+c+'</td>':'<th>'+c+'</th>').join('')+'</tr>').join('')+'</table><small>'+(i?'*Design estimate, not field-tested. ⚠ over 1 kg.':'*Tasarım tahmini, sahada denenmedi. ⚠ 1 kg üstü.')+'</small>'}
+const tb=new THREE.Box3();
+function labels(){const W=innerWidth,H=innerHeight,narrow=W<=760,sides=[[],[]];
+ parts.forEach(p=>{const v=tb.setFromObject(p.g).getCenter(V(0,0,0)).project(cam);p.sx=(v.x+1)/2*W;p.sy=(1-v.y)/2*H;sides[p.sx<W/2?0:1].push(p)});
+ sides.forEach((a,s)=>{a.sort((x,y)=>x.sy-y.sy);let y=80;const x=narrow?(s?W-6:6):(s?W-240:8);
+  a.forEach(p=>{y=Math.max(y,p.sy);p.label.style.display=p.line.style.display=showLbl?'':'none';p.label.style.top=y+'px';p.label.style.left=x+'px';p.label.style.transform=s?'translate(-100%,-50%)':'translateY(-50%)';
+  const e=x+(s?-1:1)*p.label.offsetWidth;p.line.setAttribute('d',`M${p.sx} ${p.sy}L${e+(s?-14:14)} ${y}H${e}`);y+=narrow?18:25})})}
+/* seçim */
+const ray=new THREE.Raycaster();let down;
+R.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];tween=null});
+R.domElement.addEventListener('pointerup',e=>{if(demo||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);const h=ray.intersectObjects(compare?bots.map(b=>b.robot):robot.children,true)[0];
+ let o=h&&h.object;if(compare){const i=bots.findIndex(b=>{let n=o;while(n&&n!==b.holder)n=n.parent;return !!n});if(i>=0)setBot(i);return}while(o&&!o.userData.part)o=o.parent;select(o?o.userData.part:null)});
+/* video */
+let media=null,blob=null;
+function empty(){$('#screen').textContent=UI[lang].empty}
+function clearV(){const v=$('#screen video');if(v){v.pause();v.removeAttribute('src');v.load()}$('#screen').innerHTML='';if(blob)URL.revokeObjectURL(blob);blob=media=null;$('#vmsg').textContent=''}
+$('#vidBtn').onclick=()=>{$('#video').hidden=!$('#video').hidden;const v=$('#screen video');if(v&&$('#video').hidden)v.pause()};
+$('#vclose').onclick=()=>{$('#video').hidden=true;clearV();empty()};
+$('#yt').onclick=()=>{const m=$('#url').value.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+ if(!m){$('#vmsg').textContent=UI[lang].bad;return}clearV();media='yt';const a=document.createElement('a');a.href='https://www.youtube.com/watch?v='+m[1];a.target='_blank';a.rel='noopener';a.textContent=lang==='tr'?'▶ Videoyu YouTube’da aç':'▶ Open the video on YouTube';$('#screen').append(a)};
+$('#mp4').onchange=e=>{const f=e.target.files[0];if(!f)return;clearV();media='mp4';blob=URL.createObjectURL(f);const v=document.createElement('video');v.controls=true;v.playsInline=true;v.src=blob;v.onerror=()=>{if(blob)$('#vmsg').textContent=UI[lang].err};$('#screen').append(v)};
+/* düğmeler */
+$('#lang').onclick=()=>{lang=lang==='tr'?'en':'tr';render()};
+$('#boxBtn').onclick=e=>{bbox.visible=!bbox.visible;e.target.classList.toggle('on',bbox.visible)};
+$('#lblBtn').onclick=e=>{showLbl=!showLbl;e.target.classList.toggle('on',showLbl)};
+$('#listBtn').onclick=()=>$('#list').classList.toggle('open');
+$('#ex').oninput=e=>{exv=+e.target.value};
+function resize(){if(recording)return;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)}
+addEventListener('resize',()=>{resize();place()});
+cam.position.set(30,27,36);ctl.target.set(0,7,0);
+let last=performance.now(),spinA=0;
+/* tanıtım turu */
+const DUR=15;
+const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+const stepAt=T=>CFG.tour[Math.min(CFG.tour.length-1,Math.floor(T/DUR*CFG.tour.length))];
+function demoText(){if(!demo)return;$('#pp').textContent=UI[lang][demo.playing?'pause':'play1'];$('#cc').textContent=UI[lang][cc?'on':'off'];$('#cc').classList.toggle('on',cc)}
+function startDemo(){if(compare)setBot(cur);if(!demo){const v=$('#screen video');if(v)v.pause();
+ demo={T:0,playing:true,keep:{target:Object.assign({},target),drive,ledMode,pos:cam.position.clone(),tg:ctl.target.clone(),auto:ctl.autoRotate,box:bbox.visible}};
+ glow(sel,false);tween=null;ctl.enabled=false;bbox.visible=false;document.body.classList.add('demo');$('#bar').hidden=false}
+ demo.T=0;demo.hold=0;demo.playing=true;$('#dmsg').textContent='';demoText()}
+function exitDemo(){if(!demo)return;stopRec(true);const k=demo.keep;Object.assign(target,k.target);Object.assign(state,k.target);drive=k.drive;ledMode=k.ledMode;exv=+$('#ex').value;
+ cam.position.copy(k.pos);ctl.target.copy(k.tg);ctl.autoRotate=k.auto;ctl.enabled=true;bbox.visible=k.box;demo=null;
+ document.body.classList.remove('demo');$('#bar').hidden=$('#cap').hidden=true;glow(sel,true);if(document.fullscreenElement)document.exitFullscreen();render()}
+function stepDemo(dt){if(demo.playing){const n=Math.min(DUR,demo.T+dt),len=DUR/CFG.tour.length,stopAt=(Math.floor(demo.T/len)+.7)*len;
+  if(window.narrate&&Voice.busy('demo')&&demo.T<=stopAt&&n>stopAt){demo.T=stopAt;demo.hold+=dt}else demo.T=n}
+ const T=demo.T,n=CFG.tour.length,st=stepAt(T),u=T>=DUR?1:(T/DUR*n)%1,e=smooth(u/.35)*(1-smooth((u-.75)/.25));
+ for(const k in state)state[k]=0;exv=0;drive=false;ledMode=0;
+ if(st.a==='explode')exv=e*.6;else if(st.a==='drive'){drive=true;spinA=(T+demo.hold)*7}else if(st.a==='led')ledMode=1+Math.min(2,Math.floor(u*3));else state[st.a]=e;
+ const az=.7+(T+demo.hold)/DUR*Math.PI*2,k=Math.max(1,.95/cam.aspect),r=44*k;
+ cam.position.set(Math.sin(az)*r,(22+7*Math.sin(T/DUR*Math.PI*2))*k,Math.cos(az)*r);ctl.target.set(0,7,0);cam.lookAt(ctl.target);
+ capText=st[lang];$('#cap').textContent=capText;$('#cap').hidden=!cc;$('#seek').value=T;$('#tm').textContent=T.toFixed(1)+' / '+DUR+' s';
+ if(demo.playing&&T>=DUR){demo.playing=false;demoText()}}
+/* kayıt: 3D kare + altyazı ayrı bir 2D tuvale çizilir */
+function record(){const note=$('#dmsg'),types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'];
+ startDemo();const c=document.createElement('canvas');c.width=1280;c.height=720;
+ const type=window.MediaRecorder&&types.find(t=>MediaRecorder.isTypeSupported(t));
+ if(!type||!c.captureStream){demo.playing=false;demoText();note.textContent=UI[lang].norec;return}
+ stopRec(true);R.setPixelRatio(1);R.setSize(1280,720,false);cam.aspect=16/9;cam.updateProjectionMatrix();
+ const stream=c.captureStream(30),mr=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6e6}),chunks=[],job={mr,c,x:c.getContext('2d'),cancel:false};
+ job.x.fillStyle='#eef1f4';job.x.fillRect(0,0,1280,720);
+ mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());if(job.cancel||!chunks.length)return;
+  const ext=type.includes('mp4')?'mp4':'webm',blob2=new Blob(chunks,{type}),name=CFG.file+'-demo.'+ext,b=document.createElement('button');
+  b.textContent='⬇ '+name;note.textContent=UI[lang].saved;note.append(b);
+  b.onclick=async()=>{const d=window.claude&&await window.claude.use('downloads');if(!d){note.textContent=UI[lang].nodl;return}try{await d.save({filename:name,data:blob2})}catch(e){note.textContent=UI[lang].nodl;note.append(b)}}};
+ recording=job;$('#rp').disabled=$('#sv').disabled=$('#seek').disabled=true;mr.start(500);
+ note.textContent=(type.includes('mp4')?UI[lang].mp4+' ':'')+UI[lang].rec}
+function stopRec(cancel){const j=recording;if(!j)return;j.cancel=cancel;recording=null;if(j.mr.state!=='inactive')j.mr.stop();
+ $('#rp').disabled=$('#sv').disabled=$('#seek').disabled=false;R.setPixelRatio(Math.min(devicePixelRatio,2));resize()}
+function drawRec(){const x=recording.x;x.drawImage(R.domElement,0,0,1280,720);
+ x.textAlign='left';x.fillStyle='#17232e';x.font='700 34px sans-serif';x.fillText(CFG.name,36,56);
+ if(cc){x.font='600 30px sans-serif';const lines=[''];capText.split(' ').forEach(w=>{const i=lines.length-1,t=(lines[i]+' '+w).trim();if(x.measureText(t).width>1100&&lines[i])lines.push(w);else lines[i]=t});
+  const h=lines.length*40+20,y=690-h;x.fillStyle='rgba(23,35,46,.9)';x.fillRect(60,y,1160,h);x.fillStyle='#fff';x.textAlign='center';lines.forEach((l,i)=>x.fillText(l,640,y+40+i*40))}
+ x.fillStyle=CFG.acc;x.fillRect(0,710,1280*demo.T/DUR,10)}
+$('#demoBtn').onclick=startDemo;$('#saveBtn').onclick=$('#sv').onclick=record;$('#dx').onclick=exitDemo;$('#rp').onclick=startDemo;
+$('#pp').onclick=()=>{if(demo.T>=DUR)demo.T=0;demo.playing=!demo.playing;if(recording){demo.playing?recording.mr.resume():recording.mr.pause()}demoText()};
+$('#cc').onclick=()=>{cc=!cc;demoText()};
+$('#seek').oninput=e=>{demo.T=+e.target.value};
+$('#fs').onclick=()=>{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
+ if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+ if(!f){$('#dmsg').textContent=UI[lang].nofs;return}const p=f.call(d);if(p)p.catch(()=>{$('#dmsg').textContent=UI[lang].nofs})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&demo&&demo.playing)$('#pp').click()});
+function tab(m){$('#paneM').hidden=!m;$('#paneD').hidden=m;$('#tabM').classList.toggle('on',m);$('#tabD').classList.toggle('on',!m);const v=$('#screen video');if(v&&!m)v.pause()}
+$('#tabD').onclick=()=>tab(false);$('#tabM').onclick=()=>tab(true);
+function animate(t,dt){for(const k in state)state[k]+=(target[k]-state[k])*Math.min(1,dt*4);wheels.forEach(w=>w.spin.rotation.x=spinA*3/w.r);apply(t)}
+R.setAnimationLoop(now=>{const dt=Math.min((now-last)/1000,.05);last=now;let t=now/1000;
+ if(demo){stepDemo(dt);t=demo.T+demo.hold}else if(drive)spinA+=dt*7;
+ window.narrate&&narrate();
+ if(compare){bots.forEach((b,i)=>{load(i);animate(t,dt)});load(cur)}else animate(t,demo?0:dt);
+ leds.forEach((l,i)=>{const on=ledMode&&(Math.floor(t*5)+i%7+Math.floor(i/7))%5<3;l.material.emissive.set(on?['#000','#1fd15a','#ff3b30','#18b7ff'][ledMode]:'#000')});
+ if(!demo){if(tween){const k=Math.min(1,(now-tween.s)/700),e=k*k*(3-2*k);cam.position.lerpVectors(tween.p0,tween.p1,e);ctl.target.lerpVectors(tween.t0,tween.t1,e);if(k===1)tween=null}ctl.update()}
+ R.render(scene,cam);
+ if(compare)bots.forEach(b=>{const v=V(b.holder.position.x,21.5,0).project(cam);b.tag.style.left=(v.x+1)/2*innerWidth+'px';b.tag.style.top=(1-v.y)/2*innerHeight+'px'});else if(!demo)labels();else if(recording){drawRec();if(demo.T>=DUR)stopRec(false)}});
+setBot(0);
+</script><style>.say{display:block;margin-top:4px;padding:1px 8px;font-size:11px}select.rate{font:inherit;border:1px solid var(--line);border-radius:6px;background:#fff;color:inherit;padding:4px}button:disabled{opacity:.4;cursor:not-allowed}#mic.on{background:#d62d20;color:#fff;animation:rec .9s infinite}@keyframes rec{50%{opacity:.35}}#mic.na{opacity:.45}#mwarn{color:#a61b10;background:#fdecea;border-radius:6px;padding:5px 8px;font-weight:600}</style>
+<script>
+'use strict';
+const Voice=(()=>{
+ const S=window.speechSynthesis,U=window.SpeechSynthesisUtterance,ok=!!(S&&U);
+ let voices=[],job=0,owner=null,until=0,keep=[],rate=1,unlocked=false;
+ try{rate=+localStorage.getItem('hubRate')||1}catch(e){}
+ const loadV=()=>{voices=ok?S.getVoices():[]};loadV();if(ok&&S.addEventListener)S.addEventListener('voiceschanged',loadV);
+ const code=l=>l==='tr'?'tr-TR':'en-US';
+ function pick(l){const c=code(l).toLowerCase(),score=v=>{const g=v.lang.toLowerCase().replace('_','-');if(!g.startsWith(l))return -1;return (g===c?8:0)+(/google/i.test(v.name)?4:0)+(/natural|neural|premium|enhanced/i.test(v.name)?3:0)+(v.default?1:0)};
+  return voices.filter(v=>score(v)>=0).sort((a,b)=>score(b)-score(a))[0]||null}
+ const clean=(t,l)=>t.replace(/[✓•●▶💬⚙️🔊]/g,' ').replace(/≈/g,l==='tr'?' yaklaşık ':' about ').replace(/→/g,', ').replace(/×/g,l==='tr'?' çarpı ':' by ').replace(/\n+/g,'. ');
+ function stop(){job++;owner=null;keep=[];if(ok)S.cancel()}
+ function speak(text,l,who){if(!ok)return;stop();const id=job,parts=[];
+  (clean(text,l).match(/[^.!?;]+[.!?;]*/g)||[]).forEach(s=>{const i=parts.length-1;if(i>=0&&(parts[i]+s).length<170)parts[i]+=s;else parts.push(s)});
+  if(!parts.length)return;owner=who;until=Date.now()+text.length*130/rate+3000;
+  keep=parts.map((p,n)=>{const u=new U(p),v=pick(l);u.lang=code(l);if(v)u.voice=v;u.rate=rate;u.onend=u.onerror=()=>{if(id===job&&n===parts.length-1){owner=null}};S.speak(u);return u})}
+ /* bazı tarayıcılar (iOS) ilk sesi yalnızca dokunuşla açar */
+ function unlock(){if(ok&&!unlocked){unlocked=true;const u=new U(' ');u.volume=0;S.speak(u)}}
+ function setRate(v){rate=v;try{localStorage.setItem('hubRate',v)}catch(e){}document.querySelectorAll('select.rate').forEach(s=>s.value=v);stop()}
+ return{ok,speak,stop,unlock,setRate,get rate(){return rate},busy:who=>owner===who&&Date.now()<until}
+})();
+(()=>{
+ let sound=true,last='';
+ const bar=$('#cc').parentNode,sb=document.createElement('button');sb.id='snd';
+ const rateSel=()=>{const s=document.createElement('select');s.className='rate';s.innerHTML=[.8,.9,1,1.15,1.3].map(v=>'<option value="'+v+'">'+v+'x</option>').join('');s.value=Voice.rate;s.onchange=()=>{Voice.setRate(+s.value);last=''};return s};
+ bar.insertBefore(sb,$('#fs'));bar.insertBefore(rateSel(),$('#fs'));
+ const label=()=>{const t=lang==='tr';sb.textContent=sound?'🔊':'🔇';sb.title=sb.ariaLabel=sound?(t?'Sesi kapat':'Mute'):(t?'Sesi aç':'Unmute');sb.disabled=!Voice.ok;document.querySelectorAll('select.rate').forEach(s=>s.ariaLabel=t?'Konuşma hızı':'Speech rate')};
+ sb.onclick=()=>{sound=!sound;last='';if(!sound)Voice.stop();label()};
+ window.narrate=()=>{
+  if(!demo){if(last){last='';Voice.stop()}return}
+  if(!sound||recording||(!demo.playing&&demo.T<DUR)){if(last){last='';Voice.stop()}return}
+  if(!demo.playing)return;
+  const key=lang+'|'+capText;if(key!==last){last=key;Voice.speak(capText,lang,'demo')}};
+ ['#demoBtn','#pp','#rp'].forEach(id=>$(id).addEventListener('click',()=>{Voice.stop();last='';Voice.unlock()}));
+ ['#dx','#lang','#saveBtn','#sv'].forEach(id=>$(id).addEventListener('click',()=>{Voice.stop();last='';label()}));
+ $('#demoBtn').addEventListener('click',label);
+ $('#seek').addEventListener('input',()=>{Voice.stop();last=''});
+ window.voiceUI={rateSel,label};label();
+ addEventListener('pagehide',Voice.stop);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)Voice.stop()});
+ addEventListener('keydown',e=>{if(e.key==='Escape')Voice.stop()});
+})();
+</script>
+<style>
+#fab{position:fixed;right:10px;z-index:7;background:var(--ink);color:#fff;border-radius:24px;padding:11px 16px;font-weight:600;box-shadow:0 8px 22px rgba(23,35,46,.3)}
+#chat{right:8px;width:min(370px,calc(100% - 16px));z-index:6;display:flex;flex-direction:column;gap:6px;padding:10px;background:rgba(255,255,255,.9)}
+#log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
+#log p{white-space:pre-line;padding:7px 10px;border-radius:10px 10px 10px 2px;background:#fff;border:1px solid var(--line);max-width:92%}
+#log p.me{align-self:flex-end;background:var(--ink);color:#fff;border-radius:10px 10px 2px 10px}
+#set input,#set select{font-size:16px;min-width:0;flex:1;border:1px solid var(--line);border-radius:6px;padding:5px}
+.dots i{font-style:normal;font-size:8px;animation:b 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes b{50%{opacity:.15}}
+#chips{display:flex;gap:5px;overflow-x:auto;flex:none;padding-bottom:2px}#chips button{font-size:12px;border-radius:14px}
+#ask{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:7px;font-size:16px}
+body.demo #chat,body.demo #fab{display:none!important}
+@media(max-width:760px){#chat{left:8px;width:auto;bottom:8px!important;height:56%!important}}
+</style>
+<button id="fab" aria-expanded="false"></button>
+<section id="chat" class="g" hidden>
+<div class="row"><b id="ctitle" style="margin-right:auto"></b><button id="auto" aria-pressed="false">🔇</button><button id="gear">⚙️</button><button id="clr"></button><button id="cx" aria-label="Close">✕</button></div>
+<div id="set" hidden><label><input id="aion" type="checkbox"> <span id="kl"></span></label><br><small id="knote"></small></div>
+<div id="log" role="log" aria-live="polite"></div><div id="chips"></div>
+<div id="mwarn" role="alert" hidden></div><div class="row"><input id="ask" autocomplete="off"><button id="mic">🎙️</button><button id="send">➤</button></div></section>
+<script>
+'use strict';
+(()=>{
+const norm=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[’'?!.,:;()]/g,' ').replace(/\s+/g,' ').trim();
+const L=(tr,en)=>[tr,en],li=()=>lang==='tr'?0:1,hist=[];
+const has=(q,list)=>list.split('|').some(k=>(' '+q).includes(' '+k));
+const SRC=L('\nKaynak: Codeavour 8.0 Track 2 Kural Kitapçığı V1 ve Puan Tablosu V1 (güncellenebilir).','\nSource: Codeavour 8.0 Track 2 Rulebook V1 and Score Sheet V1 (may be updated).');
+const src=a=>L(a[0]+SRC[0],a[1]+SRC[1]);
+/* görevler: [açıklama, mekanizma id adayları] */
+const MS={
+1:[L('Görev 1 – Atıktan temiz enerji: Organik küp (Jr/Sr: kendi eğittiğin ML modeli veya AprilTag; Elem: tanıma kartı da olur) AI ile tanınıp Biyogaz Tesisine taşınır. Quarky LED matrisi tanınan küpün rengini görev bitene kadar göstermeli; renk eşleşmesi kitapçığın görsellerinde.\nPuan: manuel 40/20, otonom 80/40 (tam/yarım).','Mission 1 – Clean energy from waste: identify the organic cube with AI (Jr/Sr: self-trained ML model or AprilTag; Elem may also use recognition cards) and take it to the Biomass Gas Plant. The Quarky LED matrix must show the recognised cube’s colour until the mission ends; see the rulebook figures for the colour mapping.\nPoints: manual 40/20, autonomous 80/40 (full/half).'),['gr','fk','tn']],
+2:[L('Görev 2 – Güneş enerjisiyle su tasarrufu: İki güneş paneli kanopisi kanalın üzerine yeşil bölgeye kadar açılır. Her panel: manuel 10, otonom 20 puan; yarım puan yok.','Mission 2 – Solar canal: extend both solar panel canopies across the canal up to the green zone. Each panel: 10 manual, 20 autonomous; no half score.'),['wg','vw','ar']],
+3:[L('Görev 3 – Rüzgârdan enerji: Rüzgâr türbinini endüstri alanından alıp Rüzgârlı Sahile yerleştir. Manuel 10/5, otonom 20/10.','Mission 3 – Wind energy: take the wind turbine from the industry area to the Windy Seashore. Manual 10/5, autonomous 20/10.'),['gr','fk','tn']],
+4:[L('Görev 4 – Doğal hava temizleyici: Yeşil Duvarı Merkez Meydana taşı. Manuel 10/5, otonom 20/10.','Mission 4 – Natural air purifier: move the Green Wall to the Central Plaza. Manual 10/5, autonomous 20/10.'),['gr','fk','tn']],
+5:[L('Görev 5 – Doğal soğutma: Menteşeli terakota duvarları Ofis Binasına dik konuma kaldır. İkisi de tam puan, biri yarım. Manuel 20/10, otonom 40/20.','Mission 5 – Natural cooling: raise the hinged terracotta walls on the Office Building. Both = full, one = half. Manual 20/10, autonomous 40/20.'),['rp','ar']],
+6:[L('Görev 6 – Akıllı şebeke: Konut ve İş bölgesindeki güç talebi direklerini algıla, şalteri doğru tarafa getir (koldaki işaret orta karenin dışında olmalı). Zar ile rastgele kurulur. Manuel 40, otonom 80; yarım puan yok.','Mission 6 – Smart grid: detect the power-requirement polls in the Residential and Business zones and switch the lever to the correct side (mark outside the centre square). Layout set by dice. Manual 40, autonomous 80; no half score.'),['gr','fk','tn']]};
+const solver=n=>MS[n][1].map(id=>parts.find(p=>p.id===id)).find(Boolean);
+const mission=n=>{const p=solver(n),m=MS[n][0];return src(p?L(m[0]+'\nBu robotta: '+p.n[0]+' (tasarım amacı, sahada test edilmeli).',m[1]+'\nOn this robot: '+p.n[1]+' (design intent, test on the field).'):m)};
+const total=()=>parts.reduce((s,p)=>s+p.w,0);
+/* konu eşleştirme: [anahtarlar, cevap] */
+const KB=[
+['boyut|olcu sinir|agirlik|sinir|limit|size|weight|dimension|kac kg|voltaj|voltage|5v|guc|power',()=>src(L('Başlangıçta en fazla 20×20×20 cm; oyun içinde genişleyebilir. En fazla 1 kg. Herhangi iki uç arasında en fazla 5 V, pille çalışmalı.\nBu modelin tahmini ağırlığı: '+total()+' g'+(total()>1000?' (sınırın üstünde!)':'')+'.','At most 20×20×20 cm at the start; may expand during the game. Max 1 kg. Max 5 V between any two terminals, battery powered.\nEstimated weight of this model: '+total()+' g'+(total()>1000?' (over the limit!)':'')+'.'))],
+['hangi gorev|gorevler|neler yapar|which mission|missions|what can',()=>[0,1].map(i=>(i?'Missions and this robot’s mechanism:':'Görevler ve bu robottaki mekanizma:')+'\n'+(i?['Organic cube (AI)','Solar panels','Wind turbine','Green wall','Terracotta walls','Smart grid switch']:['Organik küp (AI)','Güneş panelleri','Rüzgâr türbini','Yeşil duvar','Terakota duvarlar','Akıllı şebeke şalteri']).map((t,k)=>(k+1)+'. '+t+' → '+solver(k+1).n[i]).join('\n')+(i?'\n+ Bonus: return to a Home Point.':'\n+ Bonus: Home Point’e dönüş.'))],
+['apriltag|april|16h5|etiket oku',()=>L('AprilTag, kameranın tanıdığı kare siyah-beyaz bir işarettir; kimlik numarası ve konum bilgisi verir. PictoBlox’un AprilTag eklentisiyle Görev 1’de atık türünü, Görev 6’da talep direklerini okuyabilirsiniz (6’da IR/ultrasonik de serbest).\nNot: 16h5 ailesi notlarınızda geçiyor, ancak kitapçık metninde doğrulayamadım; resmî yazdırılabilir etiketlerle test edin.','An AprilTag is a square black-and-white marker a camera can decode into an ID and pose. With PictoBlox’s AprilTag extension you can read waste type (M1) and demand polls (M6; IR/ultrasonic also allowed).\nNote: your brief says 16h5, but I could not confirm the family in the rulebook text; test with the official printable tags.')],
+['bonus|home|teleport|isinla|ev nokta',()=>src(L('İki Home Point var. Robot tamamen içindeyken dokunabilir, yükleyip boşaltabilir ve diğer Home Point’e elle taşıyabilirsiniz (teleport). Süre durmaz. Bonus: tur sonunda Home’da olmak; manuel 10, otonom 20.','There are two Home Points. With the robot fully inside you may touch, load or unload it and carry it to the other one (teleport). The clock keeps running. Bonus: finish inside Home; 10 manual, 20 autonomous.'))],
+['otonom|autonom|manuel|manual|2x|puan|score|point',()=>src(L('Puan tablosunda otonom puanlar manuelin 2 katıdır. Jr/Sr tamamen otonom olmalı; Elem manuel veya otonom seçebilir.\nTam puanlar (manuel/otonom): G1 40/80, G2 2×10/2×20, G3 10/20, G4 10/20, G5 20/40, G6 40/80, Bonus 10/20. Otonom toplam en fazla 300.','Autonomous points are 2× manual on the score sheet. Jr/Sr must be fully autonomous; Elem may choose.\nFull scores (manual/auto): M1 40/80, M2 2×10/2×20, M3 10/20, M4 10/20, M5 20/40, M6 40/80, Bonus 10/20. Autonomous maximum 300.'))],
+['faul|foul|ceza|penalty|dokun|touch',()=>src(L('Her faul −10 puan. Örnek: robot Home dışındayken dokunmak. Robot son geçtiği kavşağa veya Home’a alınır; süre durmaz.','Each foul is −10 points, e.g. touching the robot outside Home. It restarts from the last junction or a Home Point; the clock keeps running.'))],
+['sure|dakika|time|minute|zaman',()=>src(L('Jr/Sr 3 dakika, Elem 4 dakika. Süre hiçbir durumda durdurulmaz.','Jr/Sr 3 minutes, Elem 4 minutes. The clock is never paused.'))],
+['cizgi takib|line follow|zorunlu|mandatory',()=>src(L('Çizgi takibi zorunlu değil; çizgiden sapmaya ceza yok. Kamera veya başka sensörlerle serbest gidebilirsiniz.','Line following is not mandatory; no penalty for leaving the line. You may navigate with a camera or other sensors.'))],
+['uyumlu|uyumluluk|set|kit|i2c|intellio|compat|pictoblox|programla',()=>src(L('Ana kontrolcü Quarky serisi (Quarky veya Intellio) olmalı; programlama PictoBlox; cihaza bağlantı kablosuz (Bluetooth). Uyumlu her sensör, motor, servo ve kart kullanılabilir.\nI2C şartı kitapçıkta geçmiyor; Intellio–Quarky bağlantısını kart dokümanından doğrulayın.','The main controller must be Quarky series (Quarky or Intellio), programmed in PictoBlox, linked wirelessly (Bluetooth). Any compatible sensor, motor, servo or board is allowed.\nThe rulebook does not mention I2C; check the Intellio–Quarky wiring in the board documentation.'))],
+['pid|kalibr|calibr|5ch|ayar|tune',()=>L('Genel ipuçları (kural değil):\n1. Her sensörde beyaz ve siyah değeri maç masasının ışığında ölç, eşiği ortaya koy.\n2. Önce Kp’yi salınım başlayana kadar artır, sonra biraz düşür.\n3. Salınımı Kd ile söndür; Ki’yi çoğunlukla sıfır bırak.\n4. Ayarı düşük hızda yap, sonra hızlandır.\n5. Sensör yüksekliğini sabit tut, ışık siperliği kullan.','General tips (not rules):\n1. Calibrate white and black on every sensor under match lighting; set the threshold midway.\n2. Raise Kp until it oscillates, then back off.\n3. Damp with Kd; usually keep Ki at zero.\n4. Tune slowly, then speed up.\n5. Keep sensor height constant and shield it from light.')],
+['parcalar|tum parca|all parts|parts list|parca listesi',()=>[0,1].map(i=>parts.map(p=>'• '+p.n[i]+' – ≈'+p.w+' g').join('\n')+(i?'\nEstimated total: ':'\nTahmini toplam: ')+total()+' g')],
+['merhaba|selam|hello|hi|yardim|help',()=>L('Kuralları, görevleri, puanları, parçaları veya kalibrasyonu sorabilirsiniz. Komut örnekleri: “kameraya odaklan”, “rampayı kaldır”, “video turunu başlat”, “sınır kutusunu göster”.','Ask about rules, missions, scoring, parts or calibration. Commands: “focus the camera”, “raise the ramp”, “start the video tour”, “show boundary box”.')]];
+const PK={ch:'sasi|govde|chassis|body',qk:'quarky|ana kart|main board|led',xp:'genisletme|expansion',bt:'pil|batarya|battery',mt:'motor',wl:'teker|wheel',ir:'sensor|5ch|line sensor',cm:'kamera|camera',gr:'kiskac|gripper|claw',wg:'kanat|kanad|wing',rp:'rampa|ramp',fs:'vida|kablo|screw|wiring|fastener',vw:'kanat|kanad|wing|v-kanat|v-wing',fk:'catal|fork',ln:'baglanti|linkage|servo',fr:'kafes|frame|profil|cage',dk:'tabla|deck|motor',lf:'asansor|mast|lift|kremayer|elevator',tn:'catal|fork|tine',ar:'kol|arm|servo',pl:'kose|braket|gusset|vida|screw|bracket'};
+const findPart=q=>parts.find(p=>has(q,PK[p.id]));
+const info2=p=>[0,1].map(i=>p.n[i]+'\n'+(i?'Material: ':'Malzeme: ')+p.mat[i]+'\n'+(i?'Size: ':'Ölçü: ')+p.size+' mm\n'+(i?'Weight: ≈':'Ağırlık: ≈')+p.w+' g\n'+(i?'Role: ':'Görevi: ')+p.task[i]);
+/* 3D komutlar */
+const MECH=[['kiskac|gripper|claw|grip|kup|cube',['grip','fork','elev']],['asansor|lift|mast|catal|fork|elevator',['elev','fork','grip']],['kanat|kanad|wing|panel|v-kanat|v-wing',['wing','open']],['kol|arm',['open','wing']],['rampa|ramp|duvar|wall',['ramp','back','lift']],['salter|switch',['push']]];
+const done=(tr,en)=>L('✓ '+tr,'✓ '+en);
+function command(q){
+ const w=q.split(' '),any=l=>l.split('|').some(x=>w.includes(x));
+ if(any('ne|nedir|nasil|neden|kac|hangi|what|how|why|which|does|is')||any('mi|mu')&&!any('misin|musun'))return null;
+ const off=any('kapat|indir|topla|durdur|gizle|kaldirma|close|lower|stop|hide|collapse|off'),
+ verb=off||any('calistir|ac|acin|acar|kaldir|it|itin|baslat|oynat|goster|odaklan|yaklas|genislet|yap|run|open|raise|start|play|show|focus|zoom|expand|push|move|activate|operate|test|lift');
+ const reset=()=>{if(demo)exitDemo()};
+ if(has(q,'patlat|explod')){reset();exv=off?0:1;$('#ex').value=exv;return off?done('Parçalar birleştirildi.','Parts reassembled.'):done('Patlatılmış görünüm açıldı.','Exploded view on.')}
+ if(!verb)return null;
+ if(has(q,'video|tur|tour|demo')){if(off){reset();return done('Tur kapatıldı.','Tour closed.')}startDemo();return done('15 saniyelik tanıtım turu başladı.','The 15-second tour has started.')}
+ if(has(q,'sinir|boundary|kutu|box')){reset();bbox.visible=!off;$('#boxBtn').classList.toggle('on',bbox.visible);return off?done('Sınır kutusu gizlendi.','Boundary box hidden.'):done('20×20×20 cm sınır kutusu gösteriliyor.','Showing the 20×20×20 cm box.')}
+ if(any('odaklan|focus|zoom|yaklas')){const p=findPart(q);if(!p)return null;reset();select(p);return done(p.n[0]+' üzerine odaklandım.','Focused on the '+p.n[1]+'.')}
+ if(has(q,'surus|sur |tekerlek|drive|wheel')){reset();drive=!off;render();return off?done('Sürüş durdu.','Drive stopped.'):done('Sürüş animasyonu açık.','Drive animation on.')}
+ if(has(q,'led')){reset();ledMode=off?0:1;render();return done('LED matris güncellendi (renkler temsilîdir).','LED matrix updated (colours are illustrative).')}
+ for(const[keys,ids]of MECH)if(has(q,keys)){let list=ids;if(has(q,'kol|arm')&&any('kaldir|raise|lift'))list=['lift'].concat(ids);
+  const a=list.map(id=>CFG.anims.find(a=>a.id===id)).find(Boolean);if(!a)return null;reset();target[a.id]=off?0:1;render();
+  return done((off?'Başlangıç konumu: ':'Çalıştırılıyor: ')+a.n[0],(off?'Back to rest: ':'Running: ')+a.n[1])}
+ return null}
+const NAMES=[/hibrit( kartal)?( [a-z]{1,3}(?= |$))?|kartal/,/cift kanat( [a-z]{1,3}(?= |$))?/,/kule( vinc[a-z]*)?( [a-z]{1,3}(?= |$))?/];
+const has2=(q,l)=>q.split(' ').some(w=>l.split('|').includes(w));
+function hubCmd(q){const hits=NAMES.map((r,i)=>r.test(q)?i:-1).filter(i=>i>=0);
+ if(has(q,'karsilastir|compare|ucunu|all three')){if(has(q,'kapat|close|cik|exit')){setBot(cur);return L('✓ Karşılaştırma kapatıldı.','✓ Compare mode closed.')}setCompare();return L('✓ Karşılaştırma modu açıldı.\nHibrit Kartal: dengeli. Çift Kanat: hız ve tek geçiş, en az mekanizma. Kule Vinci: dikey asansör, en karmaşık.','✓ Compare mode on.\nHibrit Kartal: balanced. Çift Kanat: speed and single pass, fewest mechanisms. Kule Vinci: vertical lift, most complex.')}
+ if(has(q,'hizli|fast|quick|speed'))return L('Tasarım amacına göre Çift Kanat: alçak, az mekanizmalı, iki paneli tek geçişte hedefler. Sahada ölçülmedi; aynı motorlarla süre tutarak karşılaştırın.','By design intent, Çift Kanat: low, few mechanisms, aims at both panels in one pass. Not measured; time all three with the same motors.')
+ if(has(q,'kolay|easier|easiest|yapilir|build'))return L('Tahminim: en kolayı Çift Kanat (2 motor, az hareketli parça). Hibrit Kartal orta; Kule Vinci en zoru (profil, kremayer, omni). Almadan önce setinizdeki motor/servo portu sayısını kontrol edin.','My estimate: Çift Kanat is easiest (2 motors, few moving parts). Hibrit Kartal is medium; Kule Vinci hardest (extrusion, rack, omni). Check your set’s motor/servo port count before buying.')
+ if(hits.length===1){const i=hits[0],rest=q.replace(NAMES[i],' ').replace(/ +/g,' ').trim(),go=has2(q,'gec|sec|ac|goster|switch|select|show|open|go');
+  if(go||command.length&&/kiskac|kanad|kanat|asansor|rampa|gripper|wing|lift|ramp/.test(rest)){setBot(i);const c=rest&&command(rest);return c||L('✓ '+CFG.name+' seçildi.','✓ Switched to '+CFG.name+'.')}}
+ return null}
+function answer(text){const q=norm(text),h=hubCmd(q);if(h)return h;
+ if(compare&&/kiskac|kanad|kanat|asansor|rampa|salter|gripper|wing|lift|ramp|switch|odaklan|focus/.test(q))setBot(cur);
+ const c=command(q);if(c)return c;
+ const m=q.match(/(?:^| )(?:gorev|mission|challenge|ch|g|m) ?([1-6])(?: |$)/)||q.match(/(?:^| )([1-6]) (?:gorev|mission)/);if(m)return mission(+m[1]);
+ const p=findPart(q);if(p&&has(q,'agirlik|kac gram|weight|malzeme|material|olcu|size|gorev|role|task')&&!has(q,'sinir|limit|kural|rule|toplam|total'))return info2(p);
+ let best=null,score=0;for(const[k,f]of KB){const s=k.split('|').reduce((n,x)=>n+(new RegExp('(^| )'+x+(x.length<4?'( |$)':'')).test(q)?x.length:0),0);if(s>score){score=s;best=f}}
+ if(best)return best();if(p)return info2(p);
+ return L('Bunu bilgi tabanımda bulamadım. Görev numarası, parça adı, puan, süre, faul, AprilTag veya PID diye sorabilirsiniz.','I don’t have that. Try a mission number, a part name, scoring, time, fouls, AprilTag or PID.')}
+/* arayüz + doğal dil + LLM */
+const ctx={bot:null,part:null,kind:'bot',seen:0};
+const PRO=/(^| )(bunun|onun|onu|bunu|buna|peki|it|its|that|this)( |$)/;
+const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
+const VOCAB=[...new Set([].concat(...KB.map(k=>k[0].split(/[| ]/)),...Object.values(PK).map(v=>v.split(/[| ]/)),...MECH.map(m=>m[0].split('|')),
+'nasil nedir neden hangi hangisi kac selam merhaba tesekkur sagol nasilsin sence oner vaktim butce ucuz dezavantaj avantaj zayif anlat yapariz agirlik agirligi malzeme gorev puan kamera kiskac kanat asansor rampa patlatilmis gorunum karsilastir video baslat goster calistir oynat kapat hibrit kartal cift kule vinci robot peki bunun onun what which how weight compare video start show play open close thanks hello recommend budget time downside build camera gripper wing lift'.split(' ')))].filter(w=>w.length>2);
+const stem=w=>{let s=w,p;do{p=s;s=s.replace(/^(.{3,}?)(larini|lerini|larin|lerin|lari|leri|lar|ler|nin|nun|yi|yu|ni|nu|si|su|in|un|im|um|da|de|dan|den|ing|ed|s)$/,'$1')}while(s!==p&&!VOCAB.includes(s));return s};
+function fix(w){if(w.length<4||/\d/.test(w)||VOCAB.includes(w))return w;const s=stem(w);if(VOCAB.includes(s))return w.startsWith(s)?w:s;
+ let best=w,d=w.length>6?3:2;for(const v of VOCAB){if(v.length<4||v[0]!==w[0]||Math.abs(v.length-w.length)>1)continue;const x=lev(w,v);if(x<d){d=x;best=v}}return best}
+function prep(t){let q=norm(t)
+ .replace(/yan yana( koy\w*| diz\w*| goster\w*)?|side by side/g,' karsilastirma modunu ac ')
+ .replace(/\b(dagit\w*|parcalarina ayir\w*|take (it )?apart|pull apart)/g,' patlatilmis gorunum ac ')
+ .replace(/\b(toparla\w*|birlestir\w*|reassemble)/g,' patlatilmis gorunum kapat ')
+ .replace(/yakindan|close up|closer/g,' odaklan ')
+ .replace(/\b(ac|kapat|oynat|goster|calistir|baslat|kaldir|indir|topla|odaklan)(sana|sene|ir|ar|abilir|ebilir|iver)\b/g,'$1')
+ .replace(/\bknk\b|\bkanka\b/g,' ').replace(/ +/g,' ').trim();
+ return q.split(' ').map(fix).join(' ')}
+const R=[
+{s:L('dengeli, dört tekerden çekişli ve çok işlevli','a balanced, four-wheel-drive all-rounder'),m:L('tahmini ağırlık 1 kg sınırına çok yakın, mekanizma sayısı fazla ve 4 motor portu gerekiyor','estimated weight is close to 1 kg, many mechanisms, and it needs 4 motor outputs'),b:L('1) Şasi ve 4 motor  2) Quarky + pil, sürüş testi  3) Çizgi sensörü  4) Kıskaç  5) Kanat ve rampa','1) Chassis and 4 motors  2) Quarky + battery, drive test  3) Line sensor  4) Gripper  5) Wings and ramp')},
+{s:L('alçak, az parçalı ve hız odaklı','low, simple and built for speed'),m:L('çatalın kaldırma ve tutma gücü sınırlı, alçak burun engellere takılabilir','the fork has limited grip and lift, and the low nose can snag'),b:L('1) Kama şasi ve 2 motor  2) Quarky + pil, sürüş testi  3) Kamera direği  4) V-kanatlar  5) Çatal ve rampa','1) Wedge chassis and 2 motors  2) Quarky + battery, drive test  3) Camera mast  4) V-wings  5) Fork and ramp')},
+{s:L('dikey asansörlü, modüler küp kafes','a modular cube frame with a vertical lift'),m:L('tahmini ağırlık 1 kg üstünde, yapımı en zor ve ağırlık merkezi yüksek','estimated over 1 kg, hardest to build, high centre of gravity'),b:L('1) Kafes  2) Alt tabla ve omni tekerlekler  3) Quarky + pil, sürüş testi  4) Asansör  5) Yan kollar','1) Frame  2) Lower deck and omni wheels  3) Quarky + battery, drive test  4) Lift  5) Side arms')}];
+const nm=i=>bots[i].CFG.name,kg=i=>bots[i].parts.reduce((a,p)=>a+p.w,0),both=f=>[f(0),f(1)],ask2=(a,tr,en)=>L(a[0]+'\n\n'+tr,a[1]+'\n\n'+en);
+function follow(q){const i=ctx.bot??cur,n=nm(i),r=R[i];
+ if(has(q,'dezavantaj|eksi|zayif|sorun|downside|weakness|cons'))return ask2(both(k=>n+': '+r.m[k]+'.'),'Bunu nasıl azaltacağımızı konuşalım mı?','Shall we look at how to reduce that?');
+ if(has(q,'avantaj|arti|guclu|strength|pros'))return ask2(both(k=>n+': '+r.s[k]+'.'),'Dezavantajını da ister misin?','Want the downside too?');
+ if(has(q,'nasil yap|nasil kur|yapariz|how do we|how to build|how do i build|build it'))return ask2(both(k=>n+(k?' build order:\n':' için yapım sırası:\n')+r.b[k]),'Elindeki sette hangi motor ve servolar var?','Which motors and servos are in your kit?');
+ if(ctx.kind==='part'&&ctx.part&&!findPart(q)&&(PRO.test(q)||q.split(' ').length<3)&&!has(q,'sinir|limit|kural')&&!/[1-6]/.test(q)&&has(q,'agirli|weight|malzeme|material|olcu|size|gorev|what does')){const p=parts.find(p=>p.id===ctx.part);if(p)return info2(p)}
+ if(has(q,'agirli|kac gram|weight|heavy')&&!has(q,'sinir|limit|kural')&&!findPart(q))return ask2(L(n+' tahminen '+kg(i)+' g'+(kg(i)>1000?'; 1 kg sınırının üstünde.':'; sınır 1 kg.'),n+' is about '+kg(i)+' g'+(kg(i)>1000?', over the 1 kg limit.':'; the limit is 1 kg.')),'En ağır parçaları sıralayayım mı?','Shall I list the heaviest parts?');
+ if(has(q,'anlat|nedir bu|tell me about')||NAMES.some(x=>x.test(q)&&/^ *(nasil|nedir|hakkinda|how is it)? *$/.test(q.replace(x,' '))))return ask2(both(k=>n+': '+r.s[k]+'.'),'Görevlerini mi, parçalarını mı merak ediyorsun?','Curious about its missions or its parts?');
+ return null}
+function chat(q){
+ if(/^(evet|olur|tamam|yes|sure|ok|okay)$/.test(q))return L('Harika! Hangisinden başlayalım: görevler, ağırlık, yapım sırası yoksa 3D gösterim?','Great! Where shall we start: missions, weight, build order or a 3D demo?');
+ if(has(q,'vaktim|zaman yok|acil|acelem|no time|short on time|hurry'))return ask2(L('Vaktin azsa Çift Kanat: 2 motor, az hareketli parça. Önce sürüşü, sonra Görev 2 kanatlarını bitir.','Short on time? Çift Kanat: 2 motors, few moving parts. Finish driving first, then the Mission 2 wings.'),'Yarışmaya kaç hafta var?','How many weeks until the competition?');
+ if(has(q,'butce|ucuz|param|budget|cheap'))return ask2(L('Kısıtlı bütçede tahminim yine Çift Kanat: az motor, profil ve kremayer yok. Fiyat araştırmadım.','On a tight budget my guess is Çift Kanat again: fewer motors, no extrusion or rack. I have not priced parts.'),'Setinde zaten hangi parçalar var?','What parts do you already have?');
+ if(has(q,'sence|hangisini|hangisi yap|oner|tavsiye|recommend|which should|what would you'))return ask2(L('İlk yarışmaysa Çift Kanat; daha çok göreve dengeli yaklaşmak istersen Hibrit Kartal. Kule Vinci deneyimli ekibe göre. Bu bir tasarım tahmini.','For a first competition, Çift Kanat; for a balanced shot at more missions, Hibrit Kartal. Kule Vinci suits an experienced team. This is a design estimate.'),'Önceliğin hız mı, görev çeşitliliği mi?','Is your priority speed or mission coverage?');
+ if(has(q,'nasilsin|naber|ne haber|how are you'))return L('İyiyim, teşekkürler! Sende durumlar nasıl, robot hangi aşamada?','Doing well, thanks! How is your robot coming along?');
+ if(/(^| )(tesekkur\w*|sagol\w*|sag ol|eyvallah|thanks|thank you)( |$)/.test(q))return L('Rica ederim! Sırada hangi göreve bakalım?','You’re welcome! Which mission next?');
+ if(/(^| )(vay|wow|cidden|gercekten|super|harika|cool|awesome|oha)( |$)/.test(q))return L('Değil mi! Hareket halinde görmek ister misin? “Videoyu başlat” yazman yeter.','Right? Want to see it move? Just type “start the video”.');
+ if(/^(selam\w*|merhaba|hey|hi|hello)( |$)/.test(q)&&q.split(' ').length<4)return L('Selam! '+nm(ctx.bot??cur)+' üzerine konuşalım mı, yoksa hangi robotu yapacağına mı karar veriyorsun?','Hi! Shall we talk about '+nm(ctx.bot??cur)+', or are you still choosing a robot?');
+ if(/(^| )(bay|gorusuruz|hosca kal|bye)( |$)/.test(q))return L('Görüşürüz, maçta başarılar!','See you, good luck at the match!');
+ return null}
+function local(text){const q=prep(text),named=NAMES.findIndex(r=>r.test(q)),pt=findPart(named>=0?q.replace(NAMES[named],' '):q);
+ if(named>=0){ctx.bot=named;ctx.kind='bot'}else if(ctx.bot===null||ctx.seen!==cur){ctx.bot=cur;ctx.kind='bot'}
+ ctx.seen=cur;
+ const talk=chat(q);if(talk)return talk;
+ const f=follow(q);if(f){if(named>=0&&named!==cur&&!compare)setBot(named);return f}
+ if(pt){ctx.part=pt.id;ctx.kind='part'}
+ const h=hubCmd(q);if(h){ctx.bot=named>=0?named:cur;return h}
+ if(/(kiskac|kanad|kanat|asansor|rampa|salter|gripper|wing|lift|ramp|switch|odaklan|focus|kamera|camera)/.test(q)&&(compare||ctx.bot!==cur)){const probe=/(^| )(ac|oynat|calistir|goster|odaklan|kaldir|open|run|show|play|focus)( |$)/.test(q);if(probe)setBot(ctx.bot)}
+ const c=command(q);if(c)return c;
+ const m=q.match(/(?:gorev|mission|challenge|ch) ?([1-6])/);if(m)return ask2(mission(+m[1]),'Bu görevi yapan mekanizmayı oynatayım mı?','Shall I run the mechanism for it?');
+ if(pt&&has(q,'agirli|weight|malzeme|material|olcu|size|gorev|task')&&!has(q,'sinir|limit|kural'))return info2(pt);
+ const hit=KB.map(([k,fn])=>[k.split('|').reduce((n,x)=>n+(new RegExp('(^| )'+x+(x.length<4?'( |$)':'')).test(q)?x.length:0),0),fn]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,2).map(x=>x[1]());
+ if(hit.length)return ask2(both(k=>hit.map(a=>a[k]).join('\n\n')),'Bunu '+nm(ctx.bot)+' üzerinde de konuşalım mı?','Shall we apply this to '+nm(ctx.bot)+'?');
+ if(pt)return ask2(info2(pt),'Kameramla bu parçaya odaklanayım mı?','Shall I focus the camera on it?');
+ const i=ctx.bot;return L('Bu konuda elimde net bilgi yok. En yakın yardımım: '+nm(i)+' '+R[i].s[0]+' bir tasarım.\n\nGörevlerini mi, ağırlığını mı, yapım sırasını mı konuşalım?','I have no solid information on that. Closest help: '+nm(i)+' is '+R[i].s[1]+'.\n\nShall we talk about its missions, weight or build order?')}
+/* LLM */
+let ai=false,lastFail=false,busy=false,sample=null;
+try{ai=localStorage.getItem('hubAI2')==='1'}catch(e){}
+if(window.claude)window.claude.use('sample').then(f=>{sample=f;window.chatRender&&chatRender()}).catch(()=>{});
+function system(note){const i=li();return 'You are a friendly, concise robotics assistant inside a 3D showcase. Reply only in '+(i?'English':'Turkish')+', in plain text, under 120 words, and end with one short follow-up question when useful. Do not invent rules or points; say when unsure.\n'+
+ 'RULES AND MISSIONS (Codeavour 8.0 Track 2, Rulebook and Score Sheet V1):\n'+KB.slice(0,11).filter((k,n)=>n!==1&&n!==2).map(k=>k[1]()[1]).join('\n')+'\n'+Object.values(MS).map(m=>m[0][1]).join('\n')+
+ '\nROBOTS (weights and sizes are untested estimates; LED colours in the app are illustrative):\n'+bots.map((b,n)=>b.CFG.name+': '+R[n].s[1]+'; weakness: '+R[n].m[1]+'; total '+kg(n)+' g. Parts: '+b.parts.map(p=>p.n[1]+' ['+p.mat[1]+', '+p.size+' mm, '+p.w+' g, '+p.task[1]+']').join('; ')).join('\n')+
+ '\nSelected robot: '+nm(cur)+(compare?' (compare view)':'')+'. The app itself runs 3D commands; you cannot. '+(note?'It has just done this: '+note:'No 3D action was run for this message, so do not claim one.')}
+async function llm(msgs,sys){const m=msgs.slice();m[0]={role:'user',content:sys+'\n\n---\n'+m[0].content};
+ const r=await sample(m,{cache:false});if(!r.text)throw new Error('empty');return r.text.trim()}
+/* arayüz */
+const CHIPS=[['Sence hangisini yapayım?','Which should I build?'],['Üçünü yan yana koy','Put all three side by side'],['Parçalarını dağıt','Take it apart'],['Boyut/ağırlık sınırı ne?','Size & weight limits?'],['Videoyu başlat','Start the video']];
+const T=(a,b)=>li()?b:a;
+function draw(){const i=li(),log=$('#log'),online=ai&&sample&&!lastFail;$('#fab').textContent=T('💬 AI Sohbet','💬 AI Chat');$('#ctitle').textContent=T('Robot asistanı · ','Robot assistant · ')+(online?'Claude':T('yerel','local'));
+ $('#clr').textContent=T('Temizle','Clear');$('#ask').placeholder=T('Sorunu yaz, Enter’a bas','Ask and press Enter');$('#ask').setAttribute('aria-label',$('#ask').placeholder);
+ $('#gear').title=$('#gear').ariaLabel=T('AI Ayarları','AI Settings');$('#aion').checked=ai;$('#aion').disabled=!sample;$('#kl').textContent=T('Yanıtları Claude versin','Let Claude answer');
+ $('#knote').textContent=!sample?T('Claude bu görünümde kullanılamıyor; yerel motor çalışıyor.','Claude is not available in this view; the local engine is active.'):T('Açıkken mesajların ve robot verileri Claude’a gönderilir ve kendi kullanım hakkından düşer.','When on, your messages and the robot data go to Claude and count against your usage.')+(lastFail?T(' Son istek başarısız oldu; yerel motor yanıtladı.',' The last request failed; the local engine replied.'):'');
+ log.innerHTML='';const add=(t,c)=>{const e=document.createElement('p');e.textContent=t;e.className=c||'';log.append(e);return e};
+ add(T('Selam! '+CFG.name+' hakkında aklındakini sor ya da “parçalarını dağıt” gibi bir komut ver.','Hi! Ask anything about '+CFG.name+', or try a command like “take it apart”.'));
+ hist.forEach(h=>{add(h.q,'me');if(h.wait){const e=add('','dots');e.setAttribute('aria-label',T('yazıyor…','typing…'));e.innerHTML=T('yazıyor','typing')+' <i>●</i><i>●</i><i>●</i>'}else{const t=h.text||h.a[i],e=add(t),b=document.createElement('button');b.className='say';b.textContent='🔊 '+T('Dinle','Listen');b.disabled=!Voice.ok;b.onclick=()=>{if(Voice.busy(h))Voice.stop();else Voice.speak(t,h.text?h.l:lang,h)};e.append(b)}});log.scrollTop=log.scrollHeight;
+ const C=$('#chips');C.innerHTML='';CHIPS.forEach(c=>btn(C,c[i],false,()=>ask(c[i])))}
+async function ask(t){t=t.trim();if(!t||busy)return;busy=true;const asked=lang;
+ Voice.stop();if(auto)Voice.unlock();const a=local(t),h={q:t,a,wait:true},prev=hist.slice(-4);hist.push(h);if(hist.length>50)hist.shift();draw();
+ try{if(ai&&sample){const msgs=[];prev.forEach(p=>msgs.push({role:'user',content:p.q},{role:'assistant',content:p.text||p.a[li()]}));msgs.push({role:'user',content:t});const m=msgs.slice(-8);while(m[0].role!=='user')m.shift();
+   h.text=await llm(m,system(a[1][0]==='✓'?a[1]:''));lastFail=false}
+  else await new Promise(r=>setTimeout(r,450))}catch(e){lastFail=true}
+ h.wait=false;busy=false;ctx.seen=cur;if(h.text)h.l=asked;draw();if(auto&&!demo&&!$('#chat').hidden&&hist.includes(h))Voice.speak(h.text||h.a[li()],h.text?h.l:lang,h)}
+function place(){const h=($('footer').offsetHeight||140)+16;$('#fab').style.bottom=h+'px';$('#chat').style.bottom=h+50+'px';$('#chat').style.height='min(500px,calc(100% - '+(h+120)+'px))'}
+function open(o){$('#chat').hidden=!o;$('#fab').hidden=o&&innerWidth<=760;$('#fab').setAttribute('aria-expanded',o);place();if(o){draw();if(innerWidth>760)$('#ask').focus()}}
+$('#fab').onclick=()=>open($('#chat').hidden);$('#cx').onclick=()=>open(false);$('#clr').onclick=()=>{hist.length=0;ctx.bot=ctx.part=null;draw()};
+$('#gear').onclick=()=>{$('#set').hidden=!$('#set').hidden};
+$('#aion').onchange=e=>{ai=e.target.checked;lastFail=false;try{localStorage.setItem('hubAI2',ai?'1':'0')}catch(x){}draw()};
+const send=()=>{if(busy)return;const w=$('#mwarn');w.hidden=true;const v=$('#ask').value;$('#ask').value='';ask(v)};
+$('#send').onclick=send;$('#ask').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send();if(e.key==='Escape')open(false)};
+addEventListener('resize',place);
+let auto=false,rec=null,micErr='',lastLang=lang;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$('#mic');
+$('#auto').after(voiceUI.rateSel());
+function vui(){const a=$('#auto');a.textContent=auto?'🔊':'🔇';a.classList.toggle('on',auto);a.setAttribute('aria-pressed',auto);a.title=a.ariaLabel=T('Otomatik sesli oku','Read replies aloud');a.disabled=!Voice.ok;
+ mic.classList.toggle('na',!SR);const w=$('#mwarn');w.hidden=!micErr;w.textContent=micErr?'⚠ '+MICMSG[micErr][li()]:'';mic.classList.toggle('on',!!rec);mic.title=mic.ariaLabel=SR?T('Mikrofonla sor','Ask by voice'):T('Bu tarayıcı sesle yazmayı desteklemiyor','Voice input is not supported in this browser');
+ if(rec)$('#ask').placeholder=T('Dinleniyor...','Listening...');voiceUI.label()}
+const micOff=()=>{const r=rec;rec=null;if(r){r.onresult=r.onend=r.onerror=null;r.abort()}};
+$('#auto').onclick=()=>{auto=!auto;if(auto)Voice.unlock();else Voice.stop();vui()};
+const MICMSG={'not-allowed':['Mikrofon izni engellendi / iframe kısıtlı. Tarayıcıda claude.ai üzerinden açıp mikrofona izin verin; Claude uygulamasında sesle yazma çalışmaz.','Microphone blocked / restricted in iframe. Open it on claude.ai in a browser and allow the microphone; voice input does not work in the Claude app.'],
+'no-speech':['Ses algılanmadı. Mikrofona yakın konuşup tekrar deneyin.','No speech detected. Speak closer to the microphone and try again.'],
+unsupported:['Bu tarayıcı sesle yazmayı desteklemiyor. Chrome veya Edge kullanın.','Voice input is not supported here. Use Chrome or Edge.'],
+'audio-capture':['Mikrofon bulunamadı. Cihaz bağlantısını kontrol edin.','No microphone found. Check the device.'],
+network:['Ses tanıma servisine ulaşılamadı. İnternet bağlantısını kontrol edin.','Speech service unreachable. Check your connection.'],
+other:['Ses tanıma başlatılamadı. Tekrar deneyin.','Speech recognition failed. Please try again.']};
+const fail=code=>{micErr=code==='service-not-allowed'?'not-allowed':MICMSG[code]?code:'other';vui()};
+mic.onclick=()=>{if(rec){rec.stop();return}if(!SR){fail('unsupported');return}if(busy)return;
+ Voice.stop();if(auto)Voice.unlock();micErr='';let r,text='',bad=false;
+ try{r=new SR();r.lang=lang==='tr'?'tr-TR':'en-US';r.interimResults=true;r.continuous=false;
+  r.onresult=e=>{text=Array.from(e.results).map(x=>x[0].transcript).join('');$('#ask').value=text};
+  r.onerror=e=>{bad=true;if(e.error!=='aborted')fail(e.error)};
+  r.onend=()=>{rec=null;vui();draw();if(bad)return;if(text.trim())send();else fail('no-speech')};
+  rec=r;r.start();$('#ask').value=''}catch(e){rec=null;fail('other')}vui()};
+$('#cx').addEventListener('click',()=>{micOff();Voice.stop()});$('#clr').addEventListener('click',()=>{micOff();Voice.stop()});
+$('#fab').addEventListener('click',()=>{if($('#chat').hidden){micOff();Voice.stop()}});
+window.chatRender=()=>{if(lang!==lastLang){lastLang=lang;micErr='';micOff();Voice.stop()}draw();vui();place()};vui();window.chatAsk=ask;window.chatLast=()=>hist[hist.length-1].a;draw();place();
+})();
+</script>
+</body></html>
